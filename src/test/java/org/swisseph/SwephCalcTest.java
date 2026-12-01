@@ -257,7 +257,7 @@ class SwephCalcTest extends AIswTest {
         double[] before = calc(J2000, SE_SUN, SEFLG_SWIEPH);
 
         getSwephExp().swe_close();
-        getSwephExp().swe_set_ephe_path(System.getProperty("swe.ephe", "ephe"));
+        getSwephExp().swe_set_ephe_path(EPHE_PATH);
 
         double[] after = calc(J2000, SE_SUN, SEFLG_SWIEPH);
         assertEquals(before[0], after[0], 1e-9, "the same calculation must still agree");

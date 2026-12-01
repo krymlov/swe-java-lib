@@ -16,7 +16,7 @@ import java.nio.file.Path;
 import java.util.Arrays;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.swisseph.api.ISweConstants.EPHE_PATH;
+import static org.swisseph.AbstractTest.EPHE_PATH;
 import static swisseph.SweConst.*;
 
 /**

@@ -10,12 +10,14 @@ import org.junit.jupiter.api.parallel.Isolated;
 import swisseph.SwissEph;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.util.Arrays;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -106,6 +108,28 @@ public class PhenoParityTest extends AbstractTest {
                 }
             }
         }
+    }
+
+    /**
+     * Planets and Moon of 0-2400 only (sepl/semo 00-18 and the text tables), copied from {@link #EPHE_PATH}
+     * into target/border-ephe: the set the module kept in its own ephe until 01.12.2026, whose borders
+     * (600 ... 2400, Moshier after the last) the file-border tests are about.
+     */
+    private static String borderEphe() {
+        final Path dir = Paths.get("target/border-ephe");
+        try {
+            Files.createDirectories(dir);
+            for (String f : new String[]{"sepl_00.se1", "sepl_06.se1", "sepl_12.se1", "sepl_18.se1",
+                    "semo_00.se1", "semo_06.se1", "semo_12.se1", "semo_18.se1", "sefstars.txt", "seorbel.txt"}) {
+                final Path from = Paths.get(EPHE_PATH, f), to = dir.resolve(f);
+                if (Files.isRegularFile(from) && (!Files.exists(to) || Files.size(to) != Files.size(from))) {
+                    Files.copy(from, to, StandardCopyOption.REPLACE_EXISTING);
+                }
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        return dir.toString();
     }
 
     /** $SWISSEPH_HOME/ephe, relative to this module: the port takes the ':' of a drive for a separator */
@@ -265,8 +289,8 @@ public class PhenoParityTest extends AbstractTest {
         for (double b : borders) {
             for (double d : new double[]{-0.2, -1e-4, 0, 1e-4, 0.05, 5}) dates[n++] = b + d;
         }
-        withEphe("ephe", (cn, jv) -> compareAll(cn, jv, BODIES, dates, new int[]{SEFLG_SWIEPH, 0}, "file border"));
-        withEphe("ephe", (cn, jv) -> assertEquals(SEFLG_MOSEPH,
+        withEphe(borderEphe(), (cn, jv) -> compareAll(cn, jv, BODIES, dates, new int[]{SEFLG_SWIEPH, 0}, "file border"));
+        withEphe(borderEphe(), (cn, jv) -> assertEquals(SEFLG_MOSEPH,
                 jv.swe_pheno(2597641.6, SE_JUPITER, SEFLG_SWIEPH, new double[20], new StringBuilder())));
     }
 
@@ -306,7 +330,7 @@ public class PhenoParityTest extends AbstractTest {
         for (int i = 0; i < bodies.length; i++) bodies[i] = SE_AST_OFFSET + numbers[i];
         final double[] dates = {2415020.4, 2444239.5, 2451545.0, 2461041.5, 2488069.5,
                 2305447.6 /* before the file */, 2670000.5 /* after it */};
-        withEphe(dir + ";ephe", (cn, jv) -> {
+        withEphe(dir + ";" + borderEphe(), (cn, jv) -> {
             compareAll(cn, jv, bodies, dates, FLAGS, "asteroids");
             // each file gives its own magnitude and diameter, whichever was read before
             final double[] h = {11.16, 10.77, 16.9, -1.12, -1.12};

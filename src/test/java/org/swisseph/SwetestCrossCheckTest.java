@@ -57,7 +57,7 @@ public class SwetestCrossCheckTest extends AbstractTest {
     static final int[] SWETEST_TO_OBJECT = {SY, CH, BU, SK, MA, GU, SA, UR, NE, PL, RA};
 
     private static boolean available() {
-        return new File(SWETEST).isFile() && new File("ephe").isDirectory();
+        return new File(SWETEST).isFile() && new File(AbstractTest.EPHE_PATH).isDirectory();
     }
 
     /**
@@ -71,7 +71,7 @@ public class SwetestCrossCheckTest extends AbstractTest {
         cmd.add("-eswe");
         cmd.add("-true");
         cmd.add("-fPl");
-        cmd.add("-edir" + new File("ephe").getAbsolutePath());
+        cmd.add("-edir" + new File(AbstractTest.EPHE_PATH).getAbsolutePath());
         for (String e : extra) cmd.add(e);
 
         final ProcessBuilder pb = new ProcessBuilder(cmd).redirectErrorStream(true);

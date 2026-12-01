@@ -20,7 +20,7 @@ public class CalcAccuracyMoshierTest {
 
     @Test
     void everyBodyAndKind_matchesNative() {
-        final AccuracySurvey s = CalcAccuracy.sweep("CalcAccuracyMoshierTest", org.swisseph.api.ISweConstants.EPHE_PATH, SEFLG_MOSEPH, AccuracySurvey.dates(625000.5, 2818000.5, 400));
+        final AccuracySurvey s = CalcAccuracy.sweep("CalcAccuracyMoshierTest", AbstractTest.EPHE_PATH, SEFLG_MOSEPH, AccuracySurvey.dates(625000.5, 2818000.5, 400));
         CalcAccuracy.assertWithin(s, 1e-9, 3e-5, 1e-11, 1e-6, 3e-5);
     }
 }

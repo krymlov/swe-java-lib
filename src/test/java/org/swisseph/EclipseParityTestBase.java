@@ -87,9 +87,14 @@ abstract class EclipseParityTestBase extends AbstractTest {
         assertEquals(r[0].ret, r[1].ret, () -> ctx + " return; native '" + r[0].serr + "' Java '" + r[1].serr + "'");
         assertEquals(r[0].serr, r[1].serr, ctx + " serr");
         assertEquals(r[0].star, r[1].star, ctx + " star name");
-        // the files here begin after -3000, and C takes Moshier's ephemeris without a word
-        final boolean moshier = SEFLG_MOSEPH == eph || UNTOUCHED != r[0].tret[0]
-                && 0 != (SEFLG_MOSEPH & getSwephExp().swe_calc_ut(r[0].tret[0], SE_MOON, eph, new double[6], null));
+        // outside the files C takes Moshier's ephemeris without a word. The probe goes to both engines:
+        // it opens a Moon file, whose DE number the next Delta T takes (swi_get_tid_acc), so a probe of
+        // native alone sets the two apart (DE441 against the default DE431: 47 min at -13000).
+        boolean moshier = SEFLG_MOSEPH == eph;
+        if (!moshier && UNTOUCHED != r[0].tret[0]) {
+            moshier = 0 != (SEFLG_MOSEPH & getSwephExp().swe_calc_ut(r[0].tret[0], SE_MOON, eph, new double[6], null));
+            getSwissEph().swe_calc_ut(r[0].tret[0], SE_MOON, eph, new double[6], null);
+        }
         for (int i = 0; i < geo.length; i++) {
             assertEquals(r[0].geo[i], r[1].geo[i], TOL_GEO, ctx + " geopos " + i);
         }

@@ -12,6 +12,7 @@
 
     <properties>
         <surefire.forks>8</surefire.forks>
+        <swe.ephe.dir>${env.SWISSEPH_HOME}/ephe</swe.ephe.dir>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <junit-jupiter.version>6.0.3</junit-jupiter.version>
         <maven.compiler.release>8</maven.compiler.release>
@@ -88,8 +89,12 @@
                     <reuseForks>true</reuseForks>
                     <runOrder>balanced</runOrder>
                     <argLine>-Xmx1g -Djava.library.path="${basedir}/libs;${java.library.path}"</argLine>
+                    <!-- ephemeris folder of the tests: $SWISSEPH_HOME/ephe (swisseph-2026) -->
+                    <systemPropertyVariables>
+                        <swe.ephe>${swe.ephe.dir}</swe.ephe>
+                    </systemPropertyVariables>
                     <additionalClasspathElements>
-                        <additionalClasspathElement>ephe</additionalClasspathElement>
+                        <additionalClasspathElement>${swe.ephe.dir}</additionalClasspathElement>
                     </additionalClasspathElements>
                 </configuration>
             </plugin>

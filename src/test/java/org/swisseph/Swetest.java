@@ -32,7 +32,7 @@ public final class Swetest {
             System.getenv().getOrDefault("SWISSEPH_HOME", "<SWISSEPH_HOME unset>")
                     + "/bin/swetest64.exe"); // $SWISSEPH_HOME = swisseph-2026, the reference
 
-    public static final File EPHE = new File("ephe").getAbsoluteFile();
+    public static final File EPHE = new File(AbstractTest.EPHE_PATH).getAbsoluteFile();
 
     /** planet letters in swetest order and where they land in {@link org.swisseph.api.ISweObjects} */
     public static final String BODIES = "0123456789";

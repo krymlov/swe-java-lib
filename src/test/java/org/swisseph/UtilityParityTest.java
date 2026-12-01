@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 import swisseph.SwissEph;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.swisseph.api.ISweConstants.EPHE_PATH;
+import static org.swisseph.AbstractTest.EPHE_PATH;
 import static swisseph.SweConst.*;
 
 /**

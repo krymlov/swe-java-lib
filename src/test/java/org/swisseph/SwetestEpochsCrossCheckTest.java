@@ -421,7 +421,7 @@ public class SwetestEpochsCrossCheckTest extends AbstractTest {
     /** forgets every open ephemeris file and any pinned tidal acceleration */
     private void coldStart() {
         getSwephExp().swe_close();
-        getSwephExp().swe_set_ephe_path("ephe");
+        getSwephExp().swe_set_ephe_path(EPHE_PATH);
         getSwephExp().swe_set_tid_acc(SE_TIDAL_AUTOMATIC);
     }
 
