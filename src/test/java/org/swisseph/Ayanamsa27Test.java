@@ -25,9 +25,9 @@ import static swisseph.SweConst.SEFLG_TRUEPOS;
 /**
  * <pre>
  * swetest -b15.08.1947 -ut10:30 -fPl -sid27 -house81.83,25.95,P
- *  date (dmy) 15.8.1947 greg.   10:30:00 UT                version 2.10.03
- *  UT:  2432412.937500000     delta t: 28.108929 sec
- *  TT:  2432412.937825335   ayanamsa =   23° 6'14.3990 (True Citra)
+ *  date (dmy) 15.8.1947 greg.   10:30:00 UT                version 2.10.04
+ *  UT:  2432412.937500000     delta t: 28.109833 sec
+ *  TT:  2432412.937825345   ayanamsa =   23° 6'14.3990 (True Citra)
  *  geo. long 81.830000, lat 25.950000, alt 0.000000
  *  Epsilon (m)       23°26'45.9391
  *  Houses system P (Placidus) for long=  81°49'48.0000, lat=  25°57' 0.0000
@@ -69,11 +69,11 @@ public class Ayanamsa27Test extends AbstractTest {
                 GEO_LUCKNOW, sweObjectsOptions).completeBuild(); // - SEFLG_TRUEPOS
 
         Assertions.assertEquals(2432412.9375, sweObjects.sweJulianDate().julianDay());
-        Assertions.assertEquals(28.108929, sweObjects.sweJulianDate().deltaT() * d86400, DELTA_D000001);
-        Assertions.assertEquals(2432412.937825335, sweObjects.sweJulianDate().epheTime(), DELTA_D0000001);
+        Assertions.assertEquals(28.109833, sweObjects.sweJulianDate().deltaT() * d86400, DELTA_D000001);
+        Assertions.assertEquals(2432412.937825345, sweObjects.sweJulianDate().epheTime(), DELTA_D0000001);
 
         // Ayanamsa
-        Assertions.assertEquals(23.103999730689893, sweObjects.ayanamsa());
+        Assertions.assertEquals(23.10399973068275, sweObjects.ayanamsa());
         Assertions.assertEquals(23061440, toIDMSms(sweObjects.ayanamsa()));
         Assertions.assertEquals("23°06'14.40\"", toDMSms(23061440).toString());
         Assertions.assertEquals("23°06'14.40\"", toDMSms(sweObjects.ayanamsa()).toString());
@@ -84,7 +84,7 @@ public class Ayanamsa27Test extends AbstractTest {
         Assertions.assertEquals("256°23'30.91\"", toDMSms(sweObjects.longitudes()[LG]).toString());
 
         // Sun
-        Assertions.assertEquals(118.6475653, sweObjects.longitudes()[SY], DELTA_D0000001);
+        Assertions.assertEquals(118.6475655, sweObjects.longitudes()[SY], DELTA_D0000001);
         Assertions.assertEquals("118°38'51.24\"", toDMSms(sweObjects.longitudes()[SY]).toString());
     }
 
@@ -99,7 +99,7 @@ public class Ayanamsa27Test extends AbstractTest {
         Assertions.assertEquals("256°23'30.91\"", toDMSms(sweObjects.longitudes()[LG]).toString());
 
         // Sun
-        Assertions.assertEquals(118.6504369, sweObjects.longitudes()[SY], DELTA_D0000001);
+        Assertions.assertEquals(118.6504372, sweObjects.longitudes()[SY], DELTA_D0000001);
         Assertions.assertEquals("118°39'01.57\"", toDMSms(sweObjects.longitudes()[SY]).toString());
     }
 }

@@ -438,7 +438,29 @@ public class SwissEph implements ISwissEph {
     return _calc(jdET, ipl, iflag, xx, new StringBuilder());
   }
 
+  /* date of the current swe_calc() call (sweph.c 2.10.04). sweph() chooses the ephemeris
+   * file by this date also for the other positions computed in the same call, e.g. the
+   * light-time corrected ones, which are computed for slightly earlier dates. Otherwise,
+   * near the start of a file, a true position and its light-time corrected position could
+   * come from two different files; for the Moon this gave errors of up to 13 mas. */
+  private double tjd_calc = 0;
+  private boolean have_tjd_calc = false;
+
   private int _calc(double tjd, int ipl, int iflag, double xx[], StringBuilder serr)
+                    throws SwissephException {
+    final double tjd_calc_sv = tjd_calc;
+    final boolean have_tjd_calc_sv = have_tjd_calc;
+    tjd_calc = tjd;
+    have_tjd_calc = true;
+    try {
+      return swecalc_1(tjd, ipl, iflag, xx, serr);
+    } finally {
+      tjd_calc = tjd_calc_sv;
+      have_tjd_calc = have_tjd_calc_sv;
+    }
+  }
+
+  private int swecalc_1(double tjd, int ipl, int iflag, double xx[], StringBuilder serr)
                     throws SwissephException {
     int i, j;
     int iflgcoor;
@@ -701,6 +723,44 @@ public class SwissEph implements ISwissEph {
     swe_calc_epheflag_sv = 0;   /* swed.last_epheflag */
     swed.dpsi = null;
     swed.deps = null;
+    swed.eop_dpsi_loaded = 0;
+  }
+
+  /* swi_close_keep_topo_etc() of sweph.c: swe_close() without resetting the topocentric
+   * and sidereal settings, the dpsi/deps data and the last ephemeris flag */
+  private void swi_close_keep_topo_etc() {
+    int i;
+    for (i = 0; i < SwephData.SEI_NEPHFILES; i ++) {
+      if (swed.fidat[i].fptr != null) {
+        try {
+          swed.fidat[i].fptr.close();
+        } catch (java.io.IOException e) {
+        }
+      }
+      swed.fidat[i].clearData();
+    }
+    free_planets();
+    swed.oec.clearData();
+    swed.oec2000.clearData();
+    swed.nut.clearData();
+    swed.nut2000.clearData();
+    swed.nutv.clearData();
+    Arrays.fill(swed.astro_models, 0);
+    sj.swi_close_jpl_file();
+    swed.jpl_file_is_open = false;
+    swed.jpldenum = 0;
+    if (swed.fixfp != null) {
+      try {
+        swed.fixfp.close();
+      } catch (java.io.IOException e) {
+      }
+      swed.fixfp = null;
+    }
+    SweDate.swe_set_tid_acc(SweConst.SE_TIDAL_AUTOMATIC);
+    swed.is_old_starfile = false;
+    swed.i_saved_planet_name = 0;
+    swed.saved_planet_name = "";
+    swed.timeout = 0;
   }
 
   /* sets ephemeris file path.
@@ -739,9 +799,11 @@ if(path == null) return;
     int i, iflag;
     String s="";
     double xx[] = new double[6];
+    int denum = 0;
+    /* close all open files and delete all planetary data (sweph.c 2.10.04: the
+     * topocentric and sidereal settings are kept) */
+    swi_close_keep_topo_etc();
     swed.ephe_path_is_set=true;
-    /* close all open files and delete all planetary data */
-    swe_close();
 //  /* environment variable SE_EPHE_PATH has priority */
 //  if ((sp = getenv("SE_EPHE_PATH")) != NULL
 //    && strlen(sp) != 0
@@ -762,9 +824,16 @@ if(path == null) return;
      * tidal acceleration of the Moon */
     iflag = SweConst.SEFLG_SWIEPH|SweConst.SEFLG_J2000|SweConst.SEFLG_TRUEPOS|SweConst.SEFLG_ICRS;
     swe_calc_epheflag_sv = SweConst.SEFLG_SWIEPH;   /* swed.last_epheflag = 2 */
-    swe_calc(SwephData.J2000, SweConst.SE_MOON, iflag, xx, null);
+    swe_calc(SwephData.J2000, SweConst.SE_MOON, iflag, xx, new StringBuilder());
     if (swed.fidat[SwephData.SEI_FILE_MOON].fptr != null) {
-      SweDate.swi_set_tid_acc(this, 0, 0, swed.fidat[SwephData.SEI_FILE_MOON].sweph_denum);
+      denum = swed.fidat[SwephData.SEI_FILE_MOON].sweph_denum;
+    }
+    swi_close_keep_topo_etc();
+    swed.ephe_path_is_set = true;
+    swed.ephepath = s;
+    if (denum > 0) {
+      swed.fidat[SwephData.SEI_FILE_MOON].sweph_denum = denum;
+      SweDate.swi_set_tid_acc(this, 0, 0, denum);
     }
   }
 
@@ -839,12 +908,14 @@ if(path == null) return;
           return;
         }
         /* dpsi, deps Bulletin B */
-        dpsi = SwissLib.atof(s + 168);
-        deps = SwissLib.atof(s + 178);
+        /* columns as sweph.c 2.10.04 (167, 98); the port added the column number to
+         * the text before (s + 168), which read the year at the start of the line */
+        dpsi = s.length() > 167 ? c_atof(s.substring(167)) : 0;
+        deps = s.length() > 178 ? c_atof(s.substring(178)) : 0;
         if (dpsi == 0) {
           /* try dpsi, deps Bulletin A */
-          dpsi = SwissLib.atof(s + 99);
-          deps = SwissLib.atof(s + 118);
+          dpsi = s.length() > 98 ? c_atof(s.substring(98)) : 0;
+          deps = s.length() > 118 ? c_atof(s.substring(118)) : 0;
         }
         if (dpsi == 0) {
           swed.eop_dpsi_loaded = 2;
@@ -3284,7 +3355,29 @@ String slast_starname;
       }
       /* heliocentric, lighttime etc. */
       if ((retc = app_pos_etc_moon(iflag, serr))!=SweConst.OK) {
-        return swecalc_error(x); // retc may be wrong with sidereal calculation
+        /* light-time point beyond the range of the JPL file: Moshier, as
+         * main_planet() does for the planets (sweph.c 2.10.04) */
+        if (retc == SwephData.BEYOND_EPH_LIMITS && (iflag & SweConst.SEFLG_JPLEPH) != 0
+            && tjd > SwephData.MOSHLUEPH_START && tjd < SwephData.MOSHLUEPH_END) {
+          iflag = (iflag & ~SweConst.SEFLG_JPLEPH) | SweConst.SEFLG_MOSEPH;
+          if (serr != null && serr.length() + 30 < SwissData.AS_MAXCH) {
+            serr.append(" \nusing Moshier Eph; ");
+          }
+          // moshier_moon:
+          retc = sm.swi_moshmoon(tjd, SwephData.DO_SAVE, null, serr);
+          if (retc == SweConst.ERR) {
+            return swecalc_error(x);
+          }
+          retc = smosh.swi_moshplan(tjd, SwephData.SEI_EARTH, SwephData.DO_SAVE, null, null, serr);
+          if (retc == SweConst.ERR) {
+            return swecalc_error(x);
+          }
+          if ((retc = app_pos_etc_moon(iflag, serr))!=SweConst.OK) {
+            return swecalc_error(x);
+          }
+        } else {
+          return swecalc_error(x); // retc may be wrong with sidereal calculation
+        }
       }
     /**********************************************
      * barycentric sun                            *
@@ -3562,7 +3655,8 @@ String slast_starname;
 	  x[i] = 0;
         if (serr != null) {
           serr.setLength(0);
-	  serr.append("Interpolated apsides are restricted to JD " + SwephData.MOSHLUEPH_START + " - JD " + SwephData.MOSHLUEPH_END);
+	  serr.append("interpolated apsides not available at " + jd_and_date(tjd) + "; restricted to "
+              + jd_and_date(SwephData.MOSHLUEPH_START) + " - " + jd_and_date(SwephData.MOSHLUEPH_END));
         }
         return SweConst.ERR;
       }
@@ -3589,8 +3683,8 @@ String slast_starname;
 	  x[i] = 0;
         if (serr != null) {
           serr.setLength(0);
-	  serr.append("Interpolated apsides are restricted to JD " +
-                  SwephData.MOSHLUEPH_START + " - JD " + SwephData.MOSHLUEPH_END);
+	  serr.append("interpolated apsides not available at " + jd_and_date(tjd) + "; restricted to "
+              + jd_and_date(SwephData.MOSHLUEPH_START) + " - " + jd_and_date(SwephData.MOSHLUEPH_END));
         }
         return SweConst.ERR;
       }
@@ -3634,16 +3728,16 @@ String slast_starname;
       if (ipli == SwephData.SEI_CHIRON && (tjd < SwephData.CHIRON_START || tjd > SwephData.CHIRON_END)) {
         if (serr != null) {
           serr.setLength(0);
-          serr.append("Chiron's ephemeris is restricted to JD " +
-                      SwephData.CHIRON_START + " - JD " + SwephData.CHIRON_END);
+          serr.append("Chiron not available at " + jd_and_date(tjd) + "; restricted to "
+              + jd_and_date(SwephData.CHIRON_START) + " - " + jd_and_date(SwephData.CHIRON_END));
         }
         return SweConst.ERR;
       }
       if (ipli == SwephData.SEI_PHOLUS && (tjd < SwephData.PHOLUS_START || tjd > SwephData.PHOLUS_END)) {
         if (serr != null) {
           serr.setLength(0);
-	  serr.append("Pholus's ephemeris is restricted to JD " +
-                  SwephData.PHOLUS_START + " - JD " + SwephData.PHOLUS_END);
+	  serr.append("Pholus not available at " + jd_and_date(tjd) + "; restricted to "
+              + jd_and_date(SwephData.PHOLUS_START) + " - " + jd_and_date(SwephData.PHOLUS_END));
         }
         return SweConst.ERR;
       }
@@ -4461,6 +4555,29 @@ String slast_starname;
     return (SweConst.OK);
   }
 
+  /* "JD 4825621.5 = 01.07.8500" for messages (sweph.c 2.10.04): Julian day and calendar
+   * date as swetest -fT prints it (dd.mm.yyyy, "j" appended for Julian calendar dates, i.e.
+   * before 15.10.1582, time only if not 0h; tjd is TT) */
+  static String jd_and_date(double tjd) {
+    StringBuilder s = new StringBuilder();
+    if (Math.abs(tjd * 10 - Math.floor(tjd * 10 + 0.5)) < 1e-6)
+      s.append(String.format(java.util.Locale.ROOT, "JD %.1f = ", tjd));
+    else
+      s.append(String.format(java.util.Locale.ROOT, "JD %.6f = ", tjd));
+    final boolean greg = tjd >= 2299160.5;
+    final SweDate.IDate d = SweDate.swe_revjul(tjd, greg);
+    s.append(String.format(java.util.Locale.ROOT, "%02d.%02d.%04d", d.day, d.month, d.year));
+    if (!greg)
+      s.append('j');
+    if (d.hour != 0) {
+      // swe_split_deg(hour, SE_SPLIT_DEG_ROUND_SEC): rounded to the second
+      final int isec = (int) ((d.hour * 3600) + 0.5);
+      s.append(String.format(java.util.Locale.ROOT, " %d:%02d:%02d TT",
+          isec / 3600, (isec / 60) % 60, isec % 60));
+    }
+    return s.toString();
+  }
+
   /* nominal range of the ephemeris file that swi_gen_filename() names for
    * tjd and ipli: the dates [tnom0, tnom1) for which it names the same file.
    * planet, moon and main asteroid files cover NCTIES centuries each and
@@ -4510,6 +4627,11 @@ String slast_starname;
     int i, ipl, retc, subdirlen;
     String s="", subdirnam, fname="";
     double t, tsv;
+    double tsel = tjd;      /* date by which the file is chosen, see below */
+    double tjd_nom = tjd;   /* a date in the nominal range of the file opened */
+    double tnom1_prev = 0;  /* end of that range if the previous file was opened */
+    boolean prev_absent = false; /* the first-day rule below looked for the
+                                  * previous file and it is not there */
     double xemb[]=new double[6], xx[]=new double[6], xp[];
     PlanData pdp;
     PlanData pedp = swed.pldat[SwephData.SEI_EARTH];
@@ -4545,36 +4667,38 @@ String slast_starname;
     /******************************
      * get correct ephemeris file *
      ******************************/
+    /* the file is chosen by the date tsel: the date of the current swe_calc()
+     * call, if tjd is near it (light-time corrected positions of this call),
+     * otherwise tjd itself */
+    if (have_tjd_calc && Math.abs(tjd - tjd_calc) <= 1)
+      tsel = tjd_calc;
+    tjd_nom = tsel;
+    while (true) {  // reselect:
+    prev_absent = false;
     if (fdp.fptr != null) {
       /* if tjd is beyond file range, close old file.
        * if new asteroid, close old file.
-       * if tjd is beyond the file's nominal range (in the overlap with the
+       * if tsel is beyond the file's nominal range (in the overlap with the
        * neighbouring file), close it too: otherwise the file used in the
        * overlap would depend on the order of earlier calls. */
       if (tjd < fdp.tfstart || tjd > fdp.tfend
-        || tjd < fdp.tnom0 || tjd >= fdp.tnom1
+        || tsel < fdp.tnom0 || tsel >= fdp.tnom1
         || (ipl == SwephData.SEI_ANYBODY && ipli != pdp.ibdy)) {
         try {
           fdp.fptr.close();
         } catch (java.io.IOException e) {
-// NBT
         }
         fdp.fptr = null;
-//        if (pdp.refep != null) {
-          pdp.refep = null;
-//        }
-//        if (pdp.segp != null) {
-          pdp.segp = null;
-//        }
+        pdp.refep = null;
+        pdp.segp = null;
       }
     }
     /* if sweph file not open, find and open it */
     if (fdp.fptr == null) {
-fname="";
+      fname="";
       try {
-        fname=sl.swi_gen_filename(tjd, ipli);
+        fname=sl.swi_gen_filename(tsel, ipli);
       } catch (Exception e) {
-//System.err.println(e);
       }
       subdirnam=fname;
       if (subdirnam.lastIndexOf(SwissData.DIR_GLUE)>0) {
@@ -4591,8 +4715,7 @@ fname="";
           fdp.fptr=swi_fopen(ifno,s,swed.ephepath, serr);
         } catch (SwissephException se) {
         }
-        if (fdp.fptr == null) { // &&
-//            (fdp.fptr.fp == null || fdp.fptr.sk == null)) {
+        if (fdp.fptr == null) {
           /*
            * if it is a numbered asteroid file, try also for short files (..s.se1)
            * On the second try, the inserted 's' will be seen and not tried again.
@@ -4622,16 +4745,85 @@ fname="";
         }
       }
 
-      /* during the search error messages may have been built, delete them */
+      /* during the search, error messages may have been built, delete them */
       if (serr != null) {
         serr.setLength(0);
       }
       retc = swed.fidat[ifno].read_const(ifno, serr, swed);
+      /* tjd too close to file start => use previous file (sweph.c 2.10.04).
+       * Only if it is another file and it exists: it is missing before the
+       * first file, if the user does not have it, and for an asteroid with
+       * only a short file (..s.se1, the generated name is that of the long
+       * file). swi_fopen() with ifno -1, so that a failed search does not
+       * change fdp.fnam. */
+      if (retc == SweConst.OK && tsel < swed.fidat[ifno].tfstart + 1) {
+        String fname2 = "";
+        try {
+          fname2 = sl.swi_gen_filename(tsel - 1000, ipli);
+        } catch (Exception e) {
+        }
+        FilePtr fptest = null;
+        if (!fname2.equals(fname)) {
+          try {
+            fptest = swi_fopen(-1, fname2, swed.ephepath, null);
+          } catch (SwissephException se) {
+          }
+        }
+        if (fptest != null) {
+          try {
+            fptest.close();
+            fdp.fptr.close();
+          } catch (java.io.IOException e) {
+          }
+          tnom1_prev = swed.fidat[ifno].tfstart + 1;
+          fname = fname2;
+          s = fname;
+          fdp.fptr = null;
+          try {
+            fdp.fptr = swi_fopen(ifno, s, swed.ephepath, serr);
+          } catch (SwissephException se) {
+          }
+          if (fdp.fptr == null)
+            return(SwephData.NOT_AVAILABLE);
+          retc = swed.fidat[ifno].read_const(ifno, serr, swed);
+          tjd_nom = tsel - 1000;
+        } else {
+          prev_absent = true;
+        }
+      }
       if (retc != SweConst.OK) {
         return(retc);
       }
-      gen_filename_range(tjd, ipli, fdp);
+      /* the range of dates this file serves, as the rules above choose it:
+       * the nominal range of the file actually opened, and the first day of a
+       * file (tjd < tfstart + 1) belongs to the previous file, if that exists.
+       * The first-day rule applies also to a file opened by the rule itself.
+       * The first day is excluded without opening the previous file to see
+       * whether it exists, unless the rule above has just looked for it and
+       * found it missing: a call in that day closes the file, and the fresh
+       * search above makes the probe and chooses as before. */
+      gen_filename_range(tjd_nom, ipli, fdp);
+      /* tjd_nom differs from tsel only where the first-day rule above opened
+       * the previous file */
+      if (tjd_nom != tsel)
+        fdp.tnom1 = tnom1_prev;
+      if (fdp.tnom0 > -1e29 && fdp.tnom0 < fdp.tfstart + 1 && !prev_absent)
+        fdp.tnom0 = fdp.tfstart + 1;
     }
+    if ((tjd < fdp.tfstart || tjd > fdp.tfend) && tsel != tjd) {
+      /* the file chosen by the date of the swe_calc() call does not contain
+       * tjd: choose the file by tjd itself */
+      try {
+        fdp.fptr.close();
+      } catch (java.io.IOException e) {
+      }
+      fdp.fptr = null;
+      tsel = tjd;
+      tjd_nom = tjd;
+      continue;  // goto reselect
+    }
+    break;
+    }  // reselect
     /* if first ephemeris file (J-3000), it might start a mars period
      * after -3000. if last ephemeris file (J3000), it might end a
      * 4000-day-period before 3000. */
@@ -4640,17 +4832,17 @@ fname="";
         String sp = fname.substring(fname.lastIndexOf(SwissData.DIR_GLUE) + 1);
         if (ipli > SweConst.SE_AST_OFFSET) {
           s = "asteroid No. " + (ipli - SweConst.SE_AST_OFFSET) + " (" + sp + "): ";
-        } else if (ipli > SwephData.SEI_PLUTO) {
+        } else if (ipli >= SwephData.SEI_ANYBODY || ifno >= 2) {
           s = "asteroid eph. file (" + sp + "): ";
-        } else if (ipli != SwephData.SEI_MOON) {
+        } else if (ifno == 0) {
           s = "planets eph. file (" + sp + "): ";
-        } else {
+        } else if (ifno == 1) {
           s = "moon eph. file (" + sp + "): ";
         }
         if (tjd < fdp.tfstart) {
-          s += String.format(java.util.Locale.ROOT, "jd %f < lower limit %f;", tjd, fdp.tfstart);
+          s += jd_and_date(tjd) + " < lower limit " + jd_and_date(fdp.tfstart) + ";";
         } else {
-          s += String.format(java.util.Locale.ROOT, "jd %f > upper limit %f;", tjd, fdp.tfend);
+          s += jd_and_date(tjd) + " > upper limit " + jd_and_date(fdp.tfend) + ";";
         }
         if (serr.length()+s.length() < SwissData.AS_MAXCH) {
           serr.append(s);
@@ -5013,6 +5205,10 @@ fname="";
         dtsave_for_defl = dt;
         for (i = 0; i <= 2; i++) {        /* rough apparent position at t*/
           xx[i] = pdp.x[i] - dt * pdp.x[i+3];
+          /* pdp.x[] is barycentric: heliocentric distance for the next pass */
+          if ((iflag & SweConst.SEFLG_HELCTR)!=0
+              && (pdp.iephe == SweConst.SEFLG_JPLEPH || pdp.iephe == SweConst.SEFLG_SWIEPH))
+            xx[i] -= swed.pldat[SwephData.SEI_SUNBARY].x[i];
         }
       }
       /* part of daily motion resulting from change of dt */
@@ -5536,8 +5732,8 @@ fname="";
       for (j = 0; j <= niter; j++) {
         for (i = 0; i <= 2; i++) {
           dx[i] = xx[i];
-          if ((iflag & SweConst.SEFLG_HELCTR)==0 &&
-              (iflag & SweConst.SEFLG_BARYCTR)==0) {
+          /* heliocentric: xobs[] is the Sun (sweph.c 2.10.04) */
+          if ((iflag & SweConst.SEFLG_BARYCTR)==0) {
             dx[i] -= xobs[i];
           }
         }
@@ -6348,6 +6544,9 @@ fname="";
           if (retc != SweConst.OK) {
             sj.swi_close_jpl_file();
             swed.jpl_file_is_open = false;
+            /* light-time point outside the JPL file: error, as for the Sun and the
+             * planets (before 2.10.04 the Moon was computed from unset xx[] and xe[]) */
+            return(retc);
           }
           for (i = 0; i <= 5; i++) {
             xx[i] += xe[i];
@@ -7730,9 +7929,16 @@ int refepyOffs;
       epheflag = SweConst.SEFLG_DEFAULTEPH;
     }
     iflag = (iflag & ~SweConst.SEFLG_EPHMASK) | epheflag;
-    /* SEFLG_JPLHOR only with JPL and Swiss Ephemeeris */
-    if ((epheflag & SweConst.SEFLG_JPLEPH) == 0) 
+    /* SEFLG_JPLHOR and SEFLG_JPLHOR_APPROX only with the JPL file: they are
+     * test features for comparisons with JPL Horizons. If they are removed,
+     * a warning is returned in serr (sweph.c 2.10.04). */
+    if ((epheflag & SweConst.SEFLG_JPLEPH) == 0) {
+      if ((iflag & (SweConst.SEFLG_JPLHOR | SweConst.SEFLG_JPLHOR_APPROX)) != 0 && serr != null) {
+        serr.setLength(0);
+        serr.append("JPL Horizons mode (SEFLG_JPLHOR, SEFLG_JPLHOR_APPROX) only with the JPL file; ignored");
+      }
       iflag = iflag & ~(SweConst.SEFLG_JPLHOR | SweConst.SEFLG_JPLHOR_APPROX);
+    }
     /* planets that have no JPL Horizons mode */
     if (ipl == SweConst.SE_OSCU_APOG || ipl == SweConst.SE_TRUE_NODE 
         || ipl == SweConst.SE_MEAN_APOG || ipl == SweConst.SE_MEAN_NODE
@@ -8543,31 +8749,8 @@ int refepyOffs;
   */
   private int open_jpl_file(double[] ss, String fname, String fpath, StringBuilder serr) {
     int retc;
-    StringBuilder serr2 = new StringBuilder();
     retc = sj.swi_open_jpl_file(ss, fname, fpath, serr);
-    /* If we fail with default JPL ephemeris (DE431), we try the second default
-     * (DE406), but only if serr is not NULL and an warning message can be 
-     * returned. */
-    if (retc != SweConst.OK && fname.indexOf(SweConst.SE_FNAME_DFT) >= 0 && serr != null) {
-      retc = sj.swi_open_jpl_file(ss, SweConst.SE_FNAME_DFT2, fpath, serr2);
-      if (retc == SweConst.OK) {
-        swed.jplfnam = SweConst.SE_FNAME_DFT2;
-        if (serr != null) {
-          serr2.setLength(0);
-          serr2.append("Error with JPL ephemeris file ");
-	  if (serr2.length() + SweConst.SE_FNAME_DFT.length() < SwissData.AS_MAXCH)
-	    serr2.append(SweConst.SE_FNAME_DFT);
-	  if (serr2.length() + serr.length() + 2 < SwissData.AS_MAXCH) 
-	    serr2.append(": " + serr);
-	  if (serr2.length() + 17 < SwissData.AS_MAXCH) 
-	    serr2.append(". Defaulting to ");
-	  if (serr2.length() + SweConst.SE_FNAME_DFT2.length() < SwissData.AS_MAXCH) 
-	    serr2.append(SweConst.SE_FNAME_DFT2);
-          serr.setLength(0);
-          serr.append(serr2);
-        }
-      }
-    }
+    /* 2.10.04: no second default (DE406) any more */
     if (retc == SweConst.OK) {
       swed.jpldenum = sj.swi_get_jpl_denum();
       swed.jpl_file_is_open = true;
@@ -9037,7 +9220,7 @@ int refepyOffs;
   }
 
   /** the release whose models are the defaults: atof(SE_VERSION) of swephlib.c */
-  private static final String SE_VERSION_OF_MODELS = "2.10.03";
+  private static final String SE_VERSION_OF_MODELS = "2.10.04";
 
   /** C atoi(): leading blanks, a sign, the digits, anything after them ignored */
   static int c_atoi(String s, int from) {
@@ -9095,7 +9278,7 @@ int refepyOffs;
   }
 
   /**
-   * swe_set_astro_models() of swephlib.c 2.10.03: samod is either the list of model numbers
+   * swe_set_astro_models() of swephlib.c 2.10.04: samod is either the list of model numbers
    * swetest takes for -amod, one per SE_MODEL_* slot in the order D,P,P,N,B,J,J,S, or "SE" and
    * a version ("SE2.05.01"), whose models (and tidal acceleration, before 2.01) are then set;
    * an empty string stands for this release. Until 2026-11-23 the port parsed the list only,
@@ -9113,14 +9296,17 @@ int refepyOffs;
     } else if (samod.isEmpty() || samod.startsWith("SE")) {
       final StringBuilder s = new StringBuilder(samod.length() > 20 ? samod.substring(0, 20) : samod);
       int sp;
+      if (s.length() == 0)       // 2.10.04: empty string = this release
+        s.append("SE").append(SE_VERSION_OF_MODELS);
       if (s.length() > 5 && (sp = s.indexOf(".", 5)) >= 0)  // remove second '.' in "SE2.05.01"
         s.deleteCharAt(sp);
       if (s.length() > 5 && (sp = s.indexOf("b", 5)) >= 0)  // remove 'b' in "SE2.05.02b04"
         s.deleteCharAt(sp);
       dversion = s.length() > 2 ? c_atof(s.substring(2)) : 0;
-      if (dversion == 0)
-        dversion = c_atof(SE_VERSION_OF_MODELS);
-      if (dversion >= 2.06) {
+      // 2.10.04: no fallback to this release for "SE" without a number
+      if (dversion >= 2.1004) {
+        set_astro_models("6,9,9,4,3,0,0,4");
+      } else if (dversion >= 2.06) {
         set_astro_models("5,9,9,4,3,0,0,4");
       } else if (dversion >= 2.01) {
         set_astro_models("4,9,9,4,3,0,0,4");
@@ -9193,6 +9379,7 @@ int refepyOffs;
       case SweConst.SEMOD_DELTAT_STEPHENSON_1997: set(s, "Stephenson 1997 (before 1600)"); break;
       case SweConst.SEMOD_DELTAT_STEPHENSON_MORRISON_1984: set(s, "Stephenson/Morrison 1984 (before 1600)"); break;
       case SweConst.SEMOD_DELTAT_STEPHENSON_ETC_2016: set(s, "Stephenson/Morrison/Hohenkerk 2016 (before 1955)"); break;
+      case SweConst.SEMOD_DELTAT_STEPHENSON_ETC_2020: set(s, "Morrison/Stephenson/Hohenkerk/Zawilski 2020 (before 1962)"); break;
       default: break;
     }
   }

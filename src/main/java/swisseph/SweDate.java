@@ -1324,13 +1324,13 @@ public class SweDate implements Serializable {
    * behind (on 3 feb 2009); and predictions:
    * http://maia.usno.navy.mil/ser7/deltat.preds
    *
-   * Last update of table dt[]: Dieter Koch, 18 dec 2013.
+   * Last update of table dt[]: Dieter Koch, 18 Oct 2026.
    * ATTENTION: Whenever updating this table, do not forget to adjust
    * the macros TABEND and TABSIZ !
    */
 
   private static final int TABSTART=1620;
-  private static final int TABEND=2028;
+  private static final int TABEND=2033;
   private static final int TABSIZ=TABEND-TABSTART+1;
 
   /* we make the table greater for additional values read from external file */
@@ -1338,9 +1338,7 @@ public class SweDate implements Serializable {
 
   private static final double dt[]=new double[] {
   // Table of Astronomical Almanac / IERS values, copied from swephlib.c of
-  // Swiss Ephemeris 2.10.03. It used to stop at 2019 with four extrapolated
-  // entries; it now carries measured values through 2023 and the same
-  // extrapolation to 2028 that the native library uses.
+  // Swiss Ephemeris 2.10.04 (measured values through 2025, extrapolation to 2033).
   /* 1620.0 - 1659.0 */
   124.00, 119.00, 115.00, 110.00, 106.00, 102.00, 98.00, 95.00, 91.00, 88.00,
   85.00, 82.00, 79.00, 77.00, 74.00, 72.00, 70.00, 67.00, 65.00, 63.00,
@@ -1397,13 +1395,16 @@ public class SweDate implements Serializable {
   56.8553, 57.5653, 58.3092, 59.1218, 59.9845, 60.7854, 61.6287, 62.2951, 62.9659, 63.4673,
   /* 2000.0 - 2009.0 */
   63.8285, 64.0908, 64.2998, 64.4734, 64.5736, 64.6876, 64.8452, 65.1464, 65.4574, 65.7768,
-  /* 2010.0 - 2018.0 */
+  /* 2010.0 - 2019.0 */
   66.0699, 66.3246, 66.6030, 66.9069, 67.2810, 67.6439, 68.1024, 68.5927, 68.9676, 69.2202,
-  /* 2020.0 - 2023.0        */
-  69.3612, 69.3593, 69.2945, 69.1833,
-  /* Extrapolated values:
-  * 2024 - 2028 */
-  69.10,   69.00,   68.90,   68.80,   68.80,
+  /* recent values (from https://maia.usno.navy.mil/ser7/deltat.data): */
+  /* 2020.0 - 2025.0        */
+  69.3612, 69.3594, 69.2945, 69.2093, 69.1752, 69.1377,
+  /* extrapolated values, preliminary (from https://maia.usno.navy.mil/ser7/deltat.preds):
+   * 2026.0 - 2029.0 */
+  69.05,   69.14,   69.34,  69.63,
+  /* 2030.0 - 2033.0 */
+  69.97,   70.32,   70.62,   70.98,
   // JAVA ONLY: add 100 empty elements, see constant TABSIZ_SPACE above!
   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -1508,7 +1509,7 @@ public class SweDate implements Serializable {
     return calc_deltat(swed, tjd, swi_get_tid_acc(null, tjd, 0, 9999));
   }
 
-  /** calc_deltat() of swephlib.c 2.10.03, with the tidal acceleration already chosen */
+  /** calc_deltat() of swephlib.c 2.10.04, with the tidal acceleration already chosen */
   private static double calc_deltat(final SwissData swed, double tjd, double tid_acc) {
     double ans = 0;
     double B, Y, Ygreg, dd;
@@ -1526,7 +1527,18 @@ public class SweDate implements Serializable {
      * However, they use the long-term formula of Morrison & Stephenson,
      * which can be used even for the remoter past.
      */
-    /* Model for epochs before 1955, the default in Swiss Ephemeris since 2.06:
+    /* Model for epochs before 1962, the default in Swiss Ephemeris since 2.10.04:
+     * Morrison/Stephenson/Hohenkerk/Zawilski 2021. We switch over to Astronomical Almanac
+     * K8-K9 and IERS at 1 Jan 1962, with a linear term over the 1000 days before that date
+     * to keep the curve continuous. */
+    if (deltat_model == SweConst.SEMOD_DELTAT_STEPHENSON_ETC_2020 && tjd < 2437665.5) {
+      double d = deltat_stephenson_etc_2020(tjd, tid_acc);
+      if (tjd >= 2436665.5) {
+        d += (1.0 - (2437665.5 - tjd) / 1000.0) * 0.379071 / 86400.0;
+      }
+      return d;
+    }
+    /* Model for epochs before 1955, the default in Swiss Ephemeris 2.06 - 2.10.03:
      * Stephenson/Morrison/Hohenkerk 2016. We switch over to Astronomical Almanac K8-K9
      * and IERS at 1 Jan 1955, with a linear term over the 1000 days before that date to
      * keep the curve continuous. */
@@ -1672,7 +1684,8 @@ public class SweDate implements Serializable {
      */
     int deltat_model = swed.astro_models[SweConst.SE_MODEL_DELTAT];
     if (deltat_model == 0) deltat_model = SweConst.SEMOD_DELTAT_DEFAULT;
-    if (deltat_model == SweConst.SEMOD_DELTAT_STEPHENSON_ETC_2016) {
+    if (deltat_model == SweConst.SEMOD_DELTAT_STEPHENSON_ETC_2016
+        || deltat_model == SweConst.SEMOD_DELTAT_STEPHENSON_ETC_2020) {
       /* 3rd degree polynomial based on data given by
        * Stephenson/Morrison/Hohenkerk 2016, http://astro.ukho.gov.uk/nao/lvm/
        * The pure Java port only had the Stephenson 1997 parabola below, which is why it
@@ -1702,6 +1715,114 @@ public class SweDate implements Serializable {
       ans += dd * (Y - (tabend + 100)) * 0.01;
     }
     return ans / 86400.0;
+  }
+
+  private static final int NDTCF20 = 58;
+
+  /**
+   * Spline coefficients of Morrison/Zawilski/Hohenkerk/Stephenson, "Addendum 2020 to
+   * 'Measurement of the Earth's rotation: 720 BC to AD 2015'", Royal Society Proceedings A,
+   * 2021, taken verbatim from swephlib.c 2.10.04 (dtcf20). Columns: tjd start, tjd end, then
+   * the four polynomial coefficients. Year numbers are UT, Julian calendar before 1582; the
+   * values are based on a lunar tidal acceleration of SE_TIDAL_STEPHENSON_2020 (-25.82).
+   */
+  private static final double[][] dtcf20 = {
+    {1458077.5, 1684532.5, 20371.848, -9999.586, 776.247, 409.160}, /* years -720 to -100 */
+    {1684532.5, 1867157.5, 11557.668, -5822.270, 1303.151, -503.433}, /* years -100 to 400 */
+    {1867157.5, 2086307.5, 6535.116, -5671.519, -298.291, 1085.087}, /* years 400 to 1000 */
+    {2086307.5, 2141095.5, 1650.393, -753.210, 184.811, -25.346}, /* years 1000 to 1150 */
+    {2141095.5, 2195882.5, 1056.647, -459.628, 108.771, -24.641}, /* years 1150 to 1300 */
+    {2195882.5, 2268932.5, 681.149, -421.345, 61.953, -29.414}, /* years 1300 to 1500 */
+    {2268932.5, 2305447.5, 292.343, -192.841, -6.572, 16.197}, /* years 1500 to 1600 */
+    {2305447.5, 2323710.5, 109.127, -78.697, 10.505, 3.018}, /* years 1600 to 1650 */
+    {2323710.5, 2349276.5, 43.952, -68.089, 38.333, -2.127}, /* years 1650 to 1720 */
+    {2349276.5, 2378496.5, 12.068, 2.507, 41.731, -37.939}, /* years 1720 to 1800 */
+    {2378496.5, 2382148.5, 18.367, -3.481, -1.126, 1.918}, /* years 1800 to 1810 */
+    {2382148.5, 2385800.5, 15.678, 0.021, 4.629, -3.812}, /* years 1810 to 1820 */
+    {2385800.5, 2389453.5, 16.516, -2.157, -6.806, 3.250}, /* years 1820 to 1830 */
+    {2389453.5, 2393105.5, 10.804, -6.018, 2.944, -0.096}, /* years 1830 to 1840 */
+    {2393105.5, 2396758.5, 7.634, -0.416, 2.658, -0.539}, /* years 1840 to 1850 */
+    {2396758.5, 2398584.5, 9.338, 1.642, 0.261, -0.883}, /* years 1850 to 1855 */
+    {2398584.5, 2400410.5, 10.357, -0.486, -2.389, 1.558}, /* years 1855 to 1860 */
+    {2400410.5, 2402237.5, 9.040, -0.591, 2.284, -2.477}, /* years 1860 to 1865 */
+    {2402237.5, 2404063.5, 8.255, -3.456, -5.148, 2.720}, /* years 1865 to 1870 */
+    {2404063.5, 2405889.5, 2.371, -5.593, 3.011, -0.914}, /* years 1870 to 1875 */
+    {2405889.5, 2407715.5, -1.126, -2.314, 0.269, -0.039}, /* years 1875 to 1880 */
+    {2407715.5, 2409542.5, -3.210, -1.893, 0.152, 0.563}, /* years 1880 to 1885 */
+    {2409542.5, 2411368.5, -4.388, 0.101, 1.842, -1.438}, /* years 1885 to 1890 */
+    {2411368.5, 2413194.5, -3.884, -0.531, -2.474, 1.871}, /* years 1890 to 1895 */
+    {2413194.5, 2415020.5, -5.017, 0.134, 3.138, -0.232}, /* years 1895 to 1900 */
+    {2415020.5, 2416846.5, -1.977, 5.715, 2.443, -1.257}, /* years 1900 to 1905 */
+    {2416846.5, 2418672.5, 4.923, 6.828, -1.329, 0.720}, /* years 1905 to 1910 */
+    {2418672.5, 2420498.5, 11.142, 6.330, 0.831, -0.825}, /* years 1910 to 1915 */
+    {2420498.5, 2422324.5, 17.479, 5.518, -1.643, 0.262}, /* years 1915 to 1920 */
+    {2422324.5, 2424151.5, 21.617, 3.020, -0.856, 0.008}, /* years 1920 to 1925 */
+    {2424151.5, 2425977.5, 23.789, 1.333, -0.831, 0.127}, /* years 1925 to 1930 */
+    {2425977.5, 2427803.5, 24.418, 0.052, -0.449, 0.142}, /* years 1930 to 1935 */
+    {2427803.5, 2429629.5, 24.164, -0.419, -0.022, 0.702}, /* years 1935 to 1940 */
+    {2429629.5, 2431456.5, 24.426, 1.645, 2.086, -1.106}, /* years 1940 to 1945 */
+    {2431456.5, 2433282.5, 27.050, 2.499, -1.232, 0.614}, /* years 1945 to 1950 */
+    {2433282.5, 2434378.5, 28.932, 1.127, 0.220, -0.277}, /* years 1950 to 1953 */
+    {2434378.5, 2435473.5, 30.002, 0.737, -0.610, 0.631}, /* years 1953 to 1956 */
+    {2435473.5, 2436569.5, 30.760, 1.409, 1.282, -0.799}, /* years 1956 to 1959 */
+    {2436569.5, 2437665.5, 32.652, 1.577, -1.115, 0.507}, /* years 1959 to 1962 */
+    {2437665.5, 2438761.5, 33.621, 0.868, 0.406, 0.199}, /* years 1962 to 1965 */
+    {2438761.5, 2439856.5, 35.093, 2.275, 1.002, -0.414}, /* years 1965 to 1968 */
+    {2439856.5, 2440952.5, 37.956, 3.035, -0.242, 0.202}, /* years 1968 to 1971 */
+    {2440952.5, 2442048.5, 40.951, 3.157, 0.364, -0.229}, /* years 1971 to 1974 */
+    {2442048.5, 2443144.5, 44.244, 3.199, -0.323, 0.172}, /* years 1974 to 1977 */
+    {2443144.5, 2444239.5, 47.291, 3.069, 0.193, -0.192}, /* years 1977 to 1980 */
+    {2444239.5, 2445335.5, 50.361, 2.878, -0.384, 0.081}, /* years 1980 to 1983 */
+    {2445335.5, 2446431.5, 52.936, 2.354, -0.140, -0.165}, /* years 1983 to 1986 */
+    {2446431.5, 2447527.5, 54.984, 1.577, -0.637, 0.448}, /* years 1986 to 1989 */
+    {2447527.5, 2448622.5, 56.373, 1.648, 0.708, -0.276}, /* years 1989 to 1992 */
+    {2448622.5, 2449718.5, 58.453, 2.235, -0.121, 0.110}, /* years 1992 to 1995 */
+    {2449718.5, 2450814.5, 60.678, 2.324, 0.210, -0.313}, /* years 1995 to 1998 */
+    {2450814.5, 2451910.5, 62.898, 1.804, -0.729, 0.109}, /* years 1998 to 2001 */
+    {2451910.5, 2453005.5, 64.083, 0.674, -0.402, 0.199}, /* years 2001 to 2004 */
+    {2453005.5, 2454101.5, 64.553, 0.466, 0.194, -0.017}, /* years 2004 to 2007 */
+    {2454101.5, 2455197.5, 65.197, 0.804, 0.144, -0.084}, /* years 2007 to 2010 */
+    {2455197.5, 2456293.5, 66.061, 0.839, -0.109, 0.128}, /* years 2010 to 2013 */
+    {2456293.5, 2457388.5, 66.920, 1.007, 0.277, -0.095}, /* years 2013 to 2016 */
+    {2457388.5, 2458484.5, 68.109, 1.277, -0.007, -0.139}, /* years 2016 to 2019 */
+  };
+
+  /**
+   * Delta t according to Morrison/Stephenson/Hohenkerk/Zawilski 2020, the model the native
+   * library 2.10.04 uses by default for every date before 1 Jan 1962.
+   * <p>
+   * Ported from <code>deltat_stephenson_etc_2020()</code> in swephlib.c 2.10.04.
+   */
+  private static double deltat_stephenson_etc_2020(double tjd, double tid_acc) {
+    double t, dt, dyear;
+    int irec = -1;
+    IDate d = swe_revjul(tjd, tjd >= 2299160.5);
+    dyear = 2000.0 + (tjd - SwephData.J2000) / 365.25;
+    // after the year -720 get value from spline curve
+    for (int i = 0; i < NDTCF20; i++) {
+      if (tjd < dtcf20[i][0]) break;
+      if (tjd < dtcf20[i][1]) { irec = i; break; }
+    }
+    if (irec >= 0) {
+      t = (tjd - dtcf20[irec][0]) / (dtcf20[irec][1] - dtcf20[irec][0]);
+      dt = dtcf20[irec][2] + dtcf20[irec][3] * t + dtcf20[irec][4] * t * t
+          + dtcf20[irec][5] * t * t * t;
+    // for earlier epochs, use long term parabola
+    } else if (d.year < -720) {
+      // formula used by Horizons (T = Julian centuries since 1825 Jan 1.0, JD 2387627.5);
+      // meets the curve above at -720 within 0.001 s
+      t = (tjd - 2387627.5) / 36525.0;
+      dt = 65.62 + 31.351922682 * t * t;
+    // future: never reached, the future is handled in deltat_aa()
+    } else {
+      t = (dyear - 1825) / 100.0;
+      dt = -320 + 32.5 * t * t; // from Stephenson & alii 2016
+    }
+    // the Stephenson 2020 curve is based on occultation data alone, not on IERS data:
+    // the adjustment applies also after 1955
+    dt = adjust_for_tidacc(dt, dyear, tid_acc, SweConst.SE_TIDAL_STEPHENSON_2020, true);
+    dt /= 86400.0;
+    return dt;
   }
 
   private static final int NDTCF16 = 54;
@@ -2000,9 +2121,11 @@ public class SweDate implements Serializable {
   private static double adjust_for_tidacc(double ans, double Y, double tid_acc, double tid_acc0,
       boolean adjust_after_1955) {
     double B;
-    if( Y < 1955.0 || adjust_after_1955 ) {
-      B = (Y - 1955.0);
-      ans += -0.000091 * (tid_acc - tid_acc0) * B * B;
+    // version of SE 3.0 and SE 2.10.04 (before: Y < 1955.0, B = Y - 1955.0, -0.000091),
+    // according to https://webspace.science.uu.nl/~gent0113/deltat/deltat_modern.htm
+    if (Y < 1955.5 || adjust_after_1955) {
+      B = (Y - 1955.5);
+      ans += -0.000091072 * (tid_acc - tid_acc0) * B * B;
     }
     return ans;
   }

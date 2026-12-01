@@ -383,15 +383,17 @@ public interface SweConst {
      * only used for experimenting with various JPL ephemeris files
      * which are available at Astrodienst's internal network
      */
-    int SE_DE_NUMBER = 431;
+    int SE_DE_NUMBER = 441;
+    int SE3_DE_NUMBER = 441;
     String SE_FNAME_DE200 = "de200.eph";
     String SE_FNAME_DE403 = "de403.eph";
     String SE_FNAME_DE404 = "de404.eph";
     String SE_FNAME_DE405 = "de405.eph";
     String SE_FNAME_DE406 = "de406.eph";
     String SE_FNAME_DE431 = "de431.eph";
-    String SE_FNAME_DFT = SE_FNAME_DE431;
-    String SE_FNAME_DFT2 = SE_FNAME_DE406;
+    String SE_FNAME_DE441 = "de441.eph";
+    String SE_FNAME_DFT = SE_FNAME_DE441;
+    String SE_FNAME_DFT3 = SE_FNAME_DE441;
 
     /*
      * flag bits for parameter iflag in function swe_calc()
@@ -1040,6 +1042,7 @@ public interface SweConst {
     double SE_TIDAL_DE441 = (-25.936);   /* unpublished value, from email by Jon Giorgini to DK on 11 Apr 2021 */
     double SE_TIDAL_26 = (-26.0);
     double SE_TIDAL_STEPHENSON_2016 = (-25.85);
+    double SE_TIDAL_STEPHENSON_2020 = (-25.82); /* mail from Jon Giorgini to DK on 8-Oct-2026 */
 
     /**
      * Hand delta t back to the model, undoing swe_set_delta_t_userdef(). Same value as
@@ -1047,12 +1050,11 @@ public interface SweConst {
      */
     double SE_DELTAT_AUTOMATIC = (-1E-10);
     /**
-     * DE431, as swephexp.h of swisseph-2026 (the reference C sources of this port). Only the
-     * fallback when no ephemeris file gives its DE number: with files reporting DE440/441,
-     * SweDate picks SE_TIDAL_DE441 from the file, as swi_get_tid_acc() in swephlib.c does.
-     * Not upstream f9bb558 (DE441 default): not adopted, see swisseph-2026.
+     * DE441, as swephexp.h of Swiss Ephemeris 2.10.04 (swisseph-2026, upstream master). Only
+     * the fallback when no ephemeris file gives its DE number: otherwise SweDate picks the
+     * value from the file, as swi_get_tid_acc() in swephlib.c does.
      */
-    double SE_TIDAL_DEFAULT = SE_TIDAL_DE431;
+    double SE_TIDAL_DEFAULT = SE_TIDAL_DE441;
     double SE_TIDAL_AUTOMATIC = 999999;
     double SE_TIDAL_MOSEPH = SE_TIDAL_DE404;
     double SE_TIDAL_SWIEPH = SE_TIDAL_DEFAULT;
@@ -1161,13 +1163,14 @@ public interface SweConst {
      * deps of 20-jan-1962, without frame bias, as Horizons does. */
 
     /* delta t models */
-    int SEMOD_NDELTAT = 5;
+    int SEMOD_NDELTAT = 6;
     int SEMOD_DELTAT_STEPHENSON_MORRISON_1984 = 1;
     int SEMOD_DELTAT_STEPHENSON_1997 = 2;
     int SEMOD_DELTAT_STEPHENSON_MORRISON_2004 = 3;
     int SEMOD_DELTAT_ESPENAK_MEEUS_2006 = 4;
     int SEMOD_DELTAT_STEPHENSON_ETC_2016 = 5;
-    int SEMOD_DELTAT_DEFAULT = SEMOD_DELTAT_STEPHENSON_ETC_2016;
+    int SEMOD_DELTAT_STEPHENSON_ETC_2020 = 6;
+    int SEMOD_DELTAT_DEFAULT = SEMOD_DELTAT_STEPHENSON_ETC_2020;
 
 
 

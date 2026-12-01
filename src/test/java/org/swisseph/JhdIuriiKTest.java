@@ -47,7 +47,7 @@ public class JhdIuriiKTest extends AbstractTest {
 
     /**
      * The pure Java port is Swiss Ephemeris 2.01.00 while the native library is
-     * 2.10.03; positions drift by well under an arc second, the Lahiri ayanamsa
+     * 2.10.04; positions drift by well under an arc second, the Lahiri ayanamsa
      * definition changed by ~11 arc seconds between the two.
      */
     static final double DELTA_JAVA_POS = 1e-3;
@@ -58,9 +58,9 @@ public class JhdIuriiKTest extends AbstractTest {
     static final double SWETEST_AYANAMSA_LAHIRI = 23 + 31 / 60. + 44.7692 / 3600.;
 
     static final double[] SWETEST_LAHIRI = {
-            /* LG */ 220.9553945, /* SY */ 5.3904126, /* CH */ 245.1054009,
-            /* MA */ 81.5719355, /* BU */ 22.4498207, /* GU */ 11.9872728,
-            /* SK */ 349.3837048, /* SA */ 92.9415912, /* RA */ 199.9739280,
+            /* LG */ 220.9553945, /* SY */ 5.3904124, /* CH */ 245.1054010,
+            /* MA */ 81.5719359, /* BU */ 22.4498205, /* GU */ 11.9872728,
+            /* SK */ 349.3837047, /* SA */ 92.9415912, /* RA */ 199.9739280,
             /* KE */ 19.9739280, /* UR */ 191.8567067, /* NE */ 230.1361018,
             /* PL */ 166.2960290};
 
@@ -209,11 +209,11 @@ public class JhdIuriiKTest extends AbstractTest {
     @ParameterizedTest(name = "sid{0}")
     @CsvSource({
             //  sid, ayanamsa d, m, s,            Sun,         Moon,        Ascendant
-            " 0, 24, 24, 44.3167,   4.5072050, 244.2221933, 220.0721869",
-            " 1, 23, 31, 44.7692,   5.3904126, 245.1054009, 220.9553945",
-            " 3, 22,  4, 58.0844,   6.8367139, 246.5517022, 222.4016959",
-            " 5, 23, 25, 56.1008,   5.4872649, 245.2022532, 221.0522469",
-            "27, 23, 30, 49.1419,   5.4058646, 245.1208529, 220.9708466"})
+            " 0, 24, 24, 44.3167,   4.5072047, 244.2221933, 220.0721869",
+            " 1, 23, 31, 44.7692,   5.3904124, 245.1054010, 220.9553945",
+            " 3, 22,  4, 58.0844,   6.8367137, 246.5517023, 222.4016959",
+            " 5, 23, 25, 56.1008,   5.4872647, 245.2022533, 221.0522469",
+            "27, 23, 30, 49.1419,   5.4058644, 245.1208530, 220.9708466"})
     void nativeAyanamsasMatchSwetest(int sid, int deg, int min, double sec,
                                      double sun, double moon, double asc) {
         final ISweAyanamsa ayanamsa = SweAyanamsaOf(sid);
@@ -262,7 +262,7 @@ public class JhdIuriiKTest extends AbstractTest {
     void positionsRenderAsTheExpectedDegreeStrings() {
         final ISweObjects o = objects(getSwephExp(), LAHIRI, PLACIDUS);
         assertEquals("220°57'19.42\"", toDMSms(o.longitudes()[LG]).toString());
-        assertEquals("05°23'25.49\"", toDMSms(o.longitudes()[SY]).toString());
+        assertEquals("05°23'25.48\"", toDMSms(o.longitudes()[SY]).toString());
         assertEquals("245°06'19.44\"", toDMSms(o.longitudes()[CH]).toString());
         // swetest prints the ayanamsa as 23°31'44.7692 - rounded to the centisecond
         // toDMSms renders 44.77, not the 44.76 plain truncation used to produce

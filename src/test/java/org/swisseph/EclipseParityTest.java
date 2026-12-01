@@ -142,7 +142,7 @@ public class EclipseParityTest extends EclipseParityTestBase {
             t = theSarosOfTheNext(t).tret[0] + 6000;
         }
         // up to half a day before the first date of its series, and C allows for two
-        for (double t : new double[]{787294.07, 834779.04, 838765.99, 886250.95, 890237.94, 997345.03, 1038245.06, 1492485.32, 1935296.49}) {
+        for (double t : new double[]{787294.09, 834779.06, 838766.02, 886250.97, 890237.96, 997345.04, 1038245.08, 1492485.33, 1935296.49}) {
             final Result g = theSarosOfTheNext(t - 5);
             assertEquals(t, g.tret[0], 0.02);
             final double[] w = solWhere(g.tret[0], SEFLG_MOSEPH).geo;

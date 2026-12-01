@@ -83,7 +83,7 @@ public class SwetestCrossCheckTest extends AbstractTest {
                 new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8))) {
             for (String l = r.readLine(); null != l; l = r.readLine()) {
                 raw.add(l);
-                // "Sun               5.3904126" / "house  1         220.9553945"
+                // "Sun               5.3904124" / "house  1         220.9553945"
                 final int sp = l.lastIndexOf(' ');
                 if (sp <= 0) continue;
                 final String name = l.substring(0, sp).trim();
