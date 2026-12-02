@@ -74,8 +74,8 @@ package swisseph;
 */
 interface SwephData {
 
-  static final String SE_VERSION = "2.01.00";
-  static final String SE_JAVA_VERSION = "2.01.00_02";
+  static final String SE_VERSION = "2.10.04";
+  static final String SE_JAVA_VERSION = "2.10.04_01";
 
   // Aus sweph.h:
   static final int[] PNOINT2JPL = new int[] {SwephJPL.J_EARTH, SwephJPL.J_MOON,

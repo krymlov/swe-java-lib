@@ -34,7 +34,7 @@ public class MiscChennaiTest extends AbstractTest {
     @Test
     void testSweVersion() {
         Assertions.assertEquals(getSwephExp().swe_version(), "2.10.04");
-        Assertions.assertEquals(getSwissEph().swe_version(), "2.01.00");
+        Assertions.assertEquals(getSwissEph().swe_version(), "2.10.04");
     }
 
     @ParameterizedTest()
