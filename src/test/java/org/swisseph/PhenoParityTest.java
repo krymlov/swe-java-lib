@@ -74,7 +74,15 @@ public class PhenoParityTest extends AbstractTest {
     /** SEI_CERES of sweph.h, the number of Ceres in the main asteroid files, and its ellipse flag */
     private static final int SEI_CERES = 14, SEI_FLG_ELLIPSE = 4;
 
+    /**
+     * the interpolated apogee and perigee come from swi_intp_apsides(), a parabola search down to 0.18",
+     * whose result jitters by 7e-8 of a degree from one 1e-7 day to the next: the last bit of a sine
+     * moves it as much
+     */
+    static final double TOL_INTP_APSIDES = 2e-7;
+
     private static double tolerance(int ipl, int flagUsed) {
+        if (SE_INTP_APOG == ipl || SE_INTP_PERG == ipl) return TOL_INTP_APSIDES;
         if (0 == (flagUsed & SEFLG_MOSEPH)) return SE_OSCU_APOG == ipl ? TOL_APOG : TOL;
         return SE_TRUE_NODE == ipl ? TOL_MOSHIER_NODE : SE_OSCU_APOG == ipl ? TOL_MOSHIER_APOG : TOL;
     }

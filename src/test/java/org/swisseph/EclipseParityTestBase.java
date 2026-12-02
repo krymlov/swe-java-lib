@@ -84,7 +84,12 @@ abstract class EclipseParityTestBase extends AbstractTest {
             r[i].star = String.valueOf(name);
         }
         final String ctx = what + " eph " + eph + " geo " + Arrays.toString(geo) + " star " + star;
-        assertEquals(r[0].ret, r[1].ret, () -> ctx + " return; native '" + r[0].serr + "' Java '" + r[1].serr + "'");
+        // the daylight flags come from the Sun's rising and setting at the contact time, so where both
+        // engines' contact ran away (isWild), the flag of that contact is as wild as the time
+        final int mask = ~((isWild(r[0].tret, 1) && isWild(r[1].tret, 1) ? SE_ECL_OCC_BEG_DAYLIGHT : 0)
+                | (isWild(r[0].tret, 4) && isWild(r[1].tret, 4) ? SE_ECL_OCC_END_DAYLIGHT : 0));
+        assertEquals(r[0].ret < 0 ? r[0].ret : r[0].ret & mask, r[1].ret < 0 ? r[1].ret : r[1].ret & mask,
+                () -> ctx + " return; native '" + r[0].serr + "' Java '" + r[1].serr + "'");
         assertEquals(r[0].serr, r[1].serr, ctx + " serr");
         assertEquals(r[0].star, r[1].star, ctx + " star name");
         // outside the files C takes Moshier's ephemeris without a word. The probe goes to both engines:

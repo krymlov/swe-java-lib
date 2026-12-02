@@ -157,7 +157,6 @@ public class SweDate implements Serializable {
 
   private static double  TID_ACC = SE_TIDAL_DEFAULT;
   private static boolean IS_TID_ACC_MANUAL = false;
-  private static boolean INIT_DT_DONE = false;
   
   private static boolean init_leapseconds_done=true;
   
@@ -1568,7 +1567,7 @@ public class SweDate implements Serializable {
           B = TABSTART - TAB2_END;
           iy = (TAB2_END - TAB2_START) / TAB2_STEP;
           dd = (Y - TAB2_END) / B;
-          ans = dt2[iy] + dd * (dt[0] - dt2[iy]);
+          ans = dt2[iy] + dd * (dt_of(swed)[0] - dt2[iy]);
           ans = adjust_for_tidacc(ans, Ygreg, tid_acc);
           return ans / 86400.0;
         }
@@ -1589,7 +1588,7 @@ public class SweDate implements Serializable {
           B = TABSTART - TAB97_END;
           iy = (TAB97_END - TAB97_START) / TAB97_STEP;
           dd = (Y - TAB97_END) / B;
-          ans = dt97[iy] + dd * (dt[0] - dt97[iy]);
+          ans = dt97[iy] + dd * (dt_of(swed)[0] - dt97[iy]);
           ans = adjust_for_tidacc(ans, Ygreg, tid_acc);
           return ans / 86400.0;
         }
@@ -1627,7 +1626,8 @@ public class SweDate implements Serializable {
     double d[] = new double[6];
     int i, iy, k;
     /* read additional values from swedelta.txt */
-    int tabsiz = init_dt();
+    final double[] dt = init_dt(swed);
+    int tabsiz = dt_tabsiz(dt);
     int tabend = TABSTART + tabsiz - 1;
     Y = 2000.0 + (tjd - 2451544.5)/365.25;
     if (Y <= tabend) {
@@ -2035,70 +2035,94 @@ public class SweDate implements Serializable {
   }
 
 
-  /* Read delta t values from external file.
-   * record structure: year(whitespace)delta_t in 0.01 sec.
-   */
-  private static int init_dt() {
-    // sedeltat.txt.inactive, so, skip it
-    if ( !INIT_DT_DONE ) {
-        INIT_DT_DONE = true;
-        return TABSIZ;
-    }
+  /** Parsed swe_deltat.txt tables per ephemeris path (the built-in table where there is none). */
+  private static final java.util.concurrent.ConcurrentHashMap<String, double[]> DT_BY_PATH =
+      new java.util.concurrent.ConcurrentHashMap<>();
 
-    if (!INIT_DT_DONE) {
-        FilePtr fp = null;
-        int year;
-        int tab_index;
-        String s;
-      INIT_DT_DONE = true;
-      /* no error message if file is missing */
-      final SwissEph sw = getSwissEph();
-      try {
-        if ((fp = sw.swi_fopen(-1, "swe_deltat.txt", sw.swed.ephepath, null)) == null &&
-            (fp = sw.swi_fopen(-1, "sedeltat.txt", sw.swed.ephepath, null)) == null) {
-          return TABSIZ;  // I think, I could skip this one...
-        }
-      } catch (SwissephException se) {
-        try {
-          if ((fp = sw.swi_fopen(-1, "sedeltat.txt", sw.swed.ephepath, null)) == null) {
-            return TABSIZ;  // I think, I could skip this one...
-          }
-        } catch (SwissephException se2) {
-          return TABSIZ;
-        }
-      }
-      try {
-        while ((s=fp.readLine()) != null) {
-          s = s.trim();
-          if (s.length() == 0 || s.charAt(0) == '#') {
-            continue;
-          }
-          year = SwissLib.atoi(s);
-          tab_index = year - TABSTART;
-          /* table space is limited. no error msg, if exceeded */
-          if (tab_index >= TABSIZ_SPACE)
-            continue;
-          if (s.length() > 4) {
-            s = s.substring(4).trim();
-          }
-          /*dt[tab_index] = (short) (atof(sp) * 100 + 0.5);*/
-          dt[tab_index] = (short)SwissLib.atof(s);
-        }
-      } catch (java.io.IOException e) {
-      }
-      try { fp.close(); } catch (java.io.IOException e) {}
+  /**
+   * dt[] of the calling thread with swe_deltat.txt applied; null = init_dt() not yet done on it.
+   * In the C, dt[] and swed.init_dt_done are thread-local (TLS) and init_dt_done is never reset
+   * (neither swe_close() nor swe_set_ephe_path() touch it), so one table per thread here too,
+   * whatever engine computes Delta T on it: Java = C.
+   */
+  private static final ThreadLocal<double[]> DT_TLS = new ThreadLocal<>();
+
+  /**
+   * The table dt[] of the calling thread, as init_dt() of swephlib.c 2.10.04: at the first
+   * Delta T on the thread, swe_deltat.txt (else sedeltat.txt) is looked up in the ephemeris path
+   * of the engine computing it, and every line "year value" (seconds) overrides
+   * dt[year - 1620]; lines starting with '#' are skipped. Done once per thread and never
+   * repeated, as in the C.
+   */
+  private static double[] init_dt(final SwissData swed) {
+    double[] t = DT_TLS.get();
+    if (t == null) {
+      final String path = (swed == null || swed.ephepath == null) ? "" : swed.ephepath;
+      t = DT_BY_PATH.computeIfAbsent(path, SweDate::read_dt);
+      DT_TLS.set(t);
     }
-    
-    /* find table size */
+    return t;
+  }
+
+  /** dt[] of the thread if its init_dt() is done, else the built-in one (dt[0] read without init_dt() in the C) */
+  private static double[] dt_of(final SwissData swed) {
+    final double[] t = DT_TLS.get();
+    return t != null ? t : dt;
+  }
+
+  /** Table size as at the end of init_dt(): from 2001 on, up to the first zero. */
+  private static int dt_tabsiz(final double[] t) {
     int tabsiz = 2001 - TABSTART + 1;
     for (int i = tabsiz - 1; i < TABSIZ_SPACE; i++) {
-      if (dt[i] == 0)
+      if (t[i] == 0)
         break;
       else
         tabsiz++;
     }
     tabsiz--;
     return tabsiz;
+  }
+
+  private static double[] read_dt(final String ephepath) {
+    java.io.File f = find_in_path(ephepath, "swe_deltat.txt");
+    if (f == null) f = find_in_path(ephepath, "sedeltat.txt");
+    if (f == null) return dt;   /* no error message if file is missing */
+    final double[] t = dt.clone();
+    try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(
+        new java.io.FileInputStream(f), java.nio.charset.StandardCharsets.ISO_8859_1))) {
+      String s;
+      while ((s = r.readLine()) != null) {
+        int sp = 0;
+        while (sp < s.length() && (s.charAt(sp) == ' ' || s.charAt(sp) == '\t')) sp++;
+        if (sp >= s.length() || s.charAt(sp) == '#' || s.charAt(sp) == '\r')
+          continue;
+        final int year = SwissLib.atoi(s.trim());
+        final int tab_index = year - TABSTART;
+        /* table space is limited. no error msg, if exceeded */
+        if (tab_index >= TABSIZ_SPACE || tab_index < 0)
+          continue;
+        sp += 4;
+        while (sp < s.length() && (s.charAt(sp) == ' ' || s.charAt(sp) == '\t')) sp++;
+        t[tab_index] = sp < s.length() ? SwissLib.atof(s.substring(sp).trim()) : 0;
+      }
+    } catch (java.io.IOException e) {
+      return dt;
+    }
+    return t;
+  }
+
+  /** The first readable file fname in the directories of ephepath (as swi_fopen() looks). */
+  private static java.io.File find_in_path(final String ephepath, final String fname) {
+    if (ephepath == null) return null;
+    int b = 0;
+    for (int i = 0; i <= ephepath.length(); i++) {
+      if (i < ephepath.length() && SwissData.PATH_SEPARATOR.indexOf(ephepath.charAt(i)) < 0) continue;
+      final String dir = ephepath.substring(b, i);
+      b = i + 1;
+      final java.io.File f = (dir.isEmpty() || dir.equals(".")) ? new java.io.File(fname) : new java.io.File(dir, fname);
+      if (f.isFile() && f.canRead()) return f;
+    }
+    return null;
   }
 
   /* Astronomical Almanac table is corrected by adding the expression

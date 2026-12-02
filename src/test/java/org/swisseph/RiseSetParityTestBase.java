@@ -77,7 +77,9 @@ abstract class RiseSetParityTestBase extends AbstractTest {
         assertEquals(retval[0], retval[1], () -> ctx + " return; native '" + errors[0] + "' Java '" + errors[1] + "'");
         assertEquals(String.valueOf(errors[0]), String.valueOf(errors[1]), ctx + " serr");
         assertEquals(String.valueOf(stars[0]), String.valueOf(stars[1]), ctx + " star name");
-        assertEquals(tret[0][0], tret[1][0], tol, ctx + " time");
+        // a Julian day near 2.4e6 has an ulp of 4.7e-10, coarser than TOL: rise_set_fast() takes two Newton
+        // steps without a test, so the last bit of a sine may move the answer by one ulp
+        assertEquals(tret[0][0], tret[1][0], Double.isFinite(tret[0][0]) ? Math.max(tol, 2 * Math.ulp(tret[0][0])) : tol, ctx + " time");
         return new double[]{retval[0], tret[0][0]};
     }
 
