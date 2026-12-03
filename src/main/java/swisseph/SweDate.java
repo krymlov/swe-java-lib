@@ -1508,6 +1508,15 @@ public class SweDate implements Serializable {
     return calc_deltat(swed, tjd, swi_get_tid_acc(null, tjd, 0, 9999));
   }
 
+  /**
+  * Delta t in days of the engine's model, ignoring a user-defined delta t:
+  * <code>calc_deltat(tjd, -1, &amp;dt, NULL)</code> of swephlib.c, as swe_sidtime0() takes it for
+  * the offsets of the long-term sidereal time at 1850 and 2050 (upstream 255717a, 2026-12-02).
+  */
+  static double swi_deltat_model(final SwissData swed, double tjd) {
+    return calc_deltat(swed, tjd, swi_get_tid_acc(null, tjd, 0, 9999));
+  }
+
   /** calc_deltat() of swephlib.c 2.10.04, with the tidal acceleration already chosen */
   private static double calc_deltat(final SwissData swed, double tjd, double tid_acc) {
     double ans = 0;

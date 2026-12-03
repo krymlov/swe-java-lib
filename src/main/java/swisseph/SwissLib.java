@@ -2318,7 +2318,8 @@ int pn = 0;
    */
 /* define SIDT_LTERM   TRUE
  if SIDT_LTERM*/
-  private double sidtime_long_term(double tjd_ut, double eps, double nut) {
+  // deltat = Delta T in days at tjd_ut (swephlib.c upstream 255717a, 2026-12-02)
+  private double sidtime_long_term(double tjd_ut, double deltat, double eps, double nut) {
     double tsid = 0, tjd_et;
     double dlon, xs[] = new double[6], xobl[] = new double[6], dhour, nutlo[] = new double[2];
     double dlt = SwephData.AUNIT / SwephData.CLIGHT / 86400.0;
@@ -2327,7 +2328,7 @@ int pn = 0;
     // (swephlib.c 2.10.03 uses them as is). The 2.01.00 port converted them with RADTODEG a
     // second time, which scrambled the equation of the equinoxes outside 1850-2050: the
     // pure-Java lagna was 8"-240" off swetest there (fixed 2026-11-22).
-    tjd_et = tjd_ut + SweDate.swi_deltat_default(swed, tjd_ut);
+    tjd_et = tjd_ut + deltat;
     t = (tjd_et - SwephData.J2000) / 365250.0;
     t2 = t * t; t3 = t * t2;
     /* mean longitude of earth J2000 */
@@ -2551,12 +2552,57 @@ int pn = 0;
   /* sidtime_long_term() is not used between the following two dates */
   static final double SIDT_LTERM_T0 = 2396758.5;  /* 1 Jan 1850  */
   static final double SIDT_LTERM_T1 = 2469807.5;  /* 1 Jan 2050  */
-  // the step that joins sidtime_long_term() to the short-term formula at T0 and T1, in hours.
-  // swephlib.c 2.10.03 values; the 2.01.00 ones (0.032828635 / 15.0 and -0.065393299 / 15.0)
-  // matched the double-converted eps/nut and left a flat -116.82" before 1850 and +240.40"
-  // after 2050 once that was fixed (2026-11-22).
-  static final double SIDT_LTERM_OFS0 = (0.000378172 / 15.0);
-  static final double SIDT_LTERM_OFS1 = (0.001385646 / 15.0);
+
+  /* mean sidereal time in hours, ERA-based expression for Greenwich Sidereal
+   * Time based on the IAU 2006 precession (IERS Conventions 2010), without
+   * the equation of the equinoxes; deltat = Delta T in days at tjd */
+  private static double sidtime_iers_mean(double tjd, double deltat) {
+    double jdrel = tjd - SwephData.J2000;
+    double tt = (tjd + deltat - SwephData.J2000) / 36525.0;
+    double gmst = swe_degnorm((0.7790572732640 + 1.00273781191135448 * jdrel) * 360);
+    gmst += (0.014506 + tt * (4612.156534 +  tt * (1.3915817 + tt * (-0.00000044 + tt * (-0.000029956 + tt * -0.0000000368))))) / 3600.0;
+    gmst = swe_degnorm(gmst + sidtime_non_polynomial_part(tt));
+    return gmst / 15.0;
+  }
+
+  // The step that joins sidtime_long_term() to the short-term formula at T0 and T1, in hours.
+  // Until upstream 255717a (2026-12-02) the constants 0.000378172 / 15 and 0.001385646 / 15,
+  // fitted to an old Delta T: sidereal time jumped by -0.105" at 1850 and -1.875" at 2050.
+  // Now computed at T0 / T1 from both expressions with the Delta T of the current model (not a
+  // user-defined one) and the current precession models.
+  // The cache is per thread, not per engine, exactly as the C statics are TLS: computing the
+  // offset calls swi_nutation() at 1850/2050, and with swe_set_interpolate_nut(1) that moves the
+  // nutation interpolation points, so a result depends on whether the offset was already cached.
+  // A per-engine cache made a fresh SwissEph recompute it where the native library did not
+  // (TropicalParityTest, Sun at 2300 topocentric: 1.2e-10 deg).
+  // The 2.01.00 constants (0.032828635 / 15.0 and -0.065393299 / 15.0) matched the
+  // double-converted eps/nut (fixed 2026-11-22).
+  private static final class SidtLtermCache {
+    final double[] dtSave = {-1e10, -1e10}, ofsSave = new double[2];
+    final int[] precSave = {-1, -1}, precShortSave = {-1, -1};
+  }
+  private static final ThreadLocal<SidtLtermCache> SIDT_LTERM_CACHE =
+      ThreadLocal.withInitial(SidtLtermCache::new);
+
+  private double sidt_lterm_offset(int i) {
+    final SidtLtermCache c = SIDT_LTERM_CACHE.get();
+    double tjd = (i == 0) ? SIDT_LTERM_T0 : SIDT_LTERM_T1;
+    double dt, d;
+    int prec = swed.astro_models[SweConst.SE_MODEL_PREC_LONGTERM];
+    int prec_short = swed.astro_models[SweConst.SE_MODEL_PREC_SHORTTERM];
+    dt = SweDate.swi_deltat_model(swed, tjd);
+    if (dt != c.dtSave[i] || prec != c.precSave[i] || prec_short != c.precShortSave[i]) {
+      /* mean sidereal time: eps != 0 and nut = 0 */
+      d = sidtime_long_term(tjd, dt, 1, 0) - sidtime_iers_mean(tjd, dt);
+      if (d > 12) d -= 24;
+      if (d < -12) d += 24;
+      c.ofsSave[i] = d;
+      c.dtSave[i] = dt;
+      c.precSave[i] = prec;
+      c.precShortSave[i] = prec_short;
+    }
+    return c.ofsSave[i];
+  }
   /**
   * This calculates the sidereal time from a Julian day number, the
   * obliquity of the eclipse and the nutation (in degrees). You might
@@ -2571,17 +2617,17 @@ int pn = 0;
   public double swe_sidtime0( double tjd, double eps, double nut ) {
     double jd0;           /* Julian day at midnight Universal Time */
     double secs;          /* Time of day, UT seconds since UT midnight */
-    double eqeq, jd, tu, tt, msday, jdrel;
-    double gmst, dadd;
+    double eqeq, jd, tu, tt, msday;
+    double gmst;
     int sidt_model = swed.astro_models[SweConst.SE_MODEL_SIDT];
     if (sidt_model == 0) sidt_model = SweConst.SEMOD_SIDT_DEFAULT;
     if (true && sidt_model == SweConst.SEMOD_SIDT_LONGTERM) {
       if (tjd <= SIDT_LTERM_T0 || tjd >= SIDT_LTERM_T1) {
-        gmst = sidtime_long_term(tjd, eps, nut);
+        gmst = sidtime_long_term(tjd, SweDate.swi_deltat_default(swed, tjd), eps, nut);
         if (tjd <= SIDT_LTERM_T0)
-	  gmst -= SIDT_LTERM_OFS0;
+	  gmst -= sidt_lterm_offset(0);
         else if (tjd >= SIDT_LTERM_T1)
-	  gmst -= SIDT_LTERM_OFS1;
+	  gmst -= sidt_lterm_offset(1);
         if (gmst >= 24) gmst -= 24;
         if (gmst < 0) gmst += 24;
 //        goto sidtime_done;
@@ -2606,14 +2652,7 @@ int pn = 0;
     if (sidt_model == SweConst.SEMOD_SIDT_IERS_CONV_2010 || sidt_model == SweConst.SEMOD_SIDT_LONGTERM) {
       /*  ERA-based expression for for Greenwich Sidereal Time (GST) based
        *  on the IAU 2006 precession */
-      jdrel = tjd - SwephData.J2000;
-      tt = (tjd + SweDate.swi_deltat_default(swed, tjd) - SwephData.J2000) / 36525.0;
-      gmst = swe_degnorm((0.7790572732640 + 1.00273781191135448 * jdrel) * 360);
-      gmst += (0.014506 + tt * (4612.156534 +  tt * (1.3915817 + tt * (-0.00000044 + tt * (-0.000029956 + tt * -0.0000000368))))) / 3600.0;
-      dadd = sidtime_non_polynomial_part(tt);
-      gmst = swe_degnorm(gmst + dadd);
-      /*printf("gmst iers=%f \n", gmst);*/
-      gmst = gmst / 15.0 * 3600.0;
+      gmst = sidtime_iers_mean(tjd, SweDate.swi_deltat_default(swed, tjd)) * 3600.0;
     /* sidt_model == SEMOD_SIDT_IAU_2006, older standards according to precession model */
     } else if (sidt_model == SweConst.SEMOD_SIDT_IAU_2006) {
       tt = (jd0 + SweDate.swi_deltat_default(swed, jd0) - SwephData.J2000)/36525.0; /* TT in centuries after J2000 */

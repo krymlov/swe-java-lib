@@ -122,8 +122,21 @@ class SwissLibVsNativeTest extends AbstractTest {
     void sidtimeLongTermSeamsAreTheSwephlibOnes() {
         assertEquals(2396758.5, SwissLib.SIDT_LTERM_T0, 0.);
         assertEquals(2469807.5, SwissLib.SIDT_LTERM_T1, 0.);
-        assertEquals(0.000378172 / 15.0, SwissLib.SIDT_LTERM_OFS0, 0.);
-        assertEquals(0.001385646 / 15.0, SwissLib.SIDT_LTERM_OFS1, 0.);
+    }
+
+    /**
+     * Since upstream 255717a (2026-12-02) the joining steps are computed at T0 and T1 from the
+     * current Delta T, so sidereal time is continuous there. With the old constants it jumped by
+     * 0.007 s (1850) and 0.125 s (2050) of time; 1e-4 s catches both.
+     */
+    @Test
+    void sidtimeIsContinuousAtTheLongTermSeams() {
+        final double sec = 1. / 86400, siderealPerSolar = 1.00273781191135448;
+        for (double seam : new double[]{SwissLib.SIDT_LTERM_T0, SwissLib.SIDT_LTERM_T1}) {
+            double before = sl.swe_sidtime(seam - sec), after = sl.swe_sidtime(seam + sec);
+            double stepSeconds = (after - before) * 3600;
+            assertEquals(2 * siderealPerSolar, stepSeconds, 1e-4, "seam " + seam);
+        }
     }
 
     @Test
