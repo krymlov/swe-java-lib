@@ -1840,29 +1840,7 @@ String slast_starname;
   * @see SweConst#SE_POLASC
   */
   public static final String getHouseobjectname(int obj) {
-    switch(obj) {
-	case SweConst.SE_HOUSE1: return "house 1";
-	case SweConst.SE_HOUSE2: return "house 2";
-	case SweConst.SE_HOUSE3: return "house 3";
-	case SweConst.SE_HOUSE4: return "house 4";
-	case SweConst.SE_HOUSE5: return "house 5";
-	case SweConst.SE_HOUSE6: return "house 6";
-	case SweConst.SE_HOUSE7: return "house 7";
-	case SweConst.SE_HOUSE8: return "house 8";
-	case SweConst.SE_HOUSE9: return "house 9";
-	case SweConst.SE_HOUSE10: return "house 10";
-	case SweConst.SE_HOUSE11: return "house 11";
-	case SweConst.SE_HOUSE12: return "house 12";
-        case SweConst.SE_ASC: return "ascendant";
-        case SweConst.SE_MC: return "medium coeli";
-        case SweConst.SE_ARMC: return "sidereal time";
-        case SweConst.SE_VERTEX: return "vertex";
-        case SweConst.SE_EQUASC: return "equatorial ascendant";
-        case SweConst.SE_COASC1: return "co-ascendant of W. Koch";
-        case SweConst.SE_COASC2: return "co-ascendant of M. Munkasey";
-        case SweConst.SE_POLASC: return "polar asc. of M. Munkasey";
-    }
-    return "";
+    return org.swisseph.ISwissEph.getHouseobjectname(obj);
   }
 
   /* set geographic position and altitude of observer */

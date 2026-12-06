@@ -688,7 +688,7 @@ public class TCPlanetPlanet extends TransitCalculator {
             // two made 'jd > 2099' always true, so every position transit silently used
             // the coarsest band - 0.08" for the Sun..Jupiter and 1" for everything else,
             // instead of the 0.005" that applies from 1980 to 2099.
-            final int year = SweDate.swe_revjul(jd, SweDate.SE_GREG_CAL).year;
+            final int year = sw.swe_revjul(jd, SweConst.SE_GREG_CAL).year();
             if ( pl1 >= SweConst.SE_SUN && pl1 <= SweConst.SE_JUPITER ) {
                 if ( year < 1980 || year > 2099 ) {
                     degPrec = 0.08;
@@ -846,27 +846,27 @@ public class TCPlanetPlanet extends TransitCalculator {
                 }
                 if ( speed ) {
                     if ( rect ) {
-                        return (min ? SwephData.minTopoRectAccel[planet] : SwephData.maxTopoRectAccel[planet]);
+                        return (min ? TCData.minTopoRectAccel[planet] : TCData.maxTopoRectAccel[planet]);
                     } else if ( decl ) {
-                        return (min ? SwephData.minTopoDeclAccel[planet] : SwephData.maxTopoDeclAccel[planet]);
+                        return (min ? TCData.minTopoDeclAccel[planet] : TCData.maxTopoDeclAccel[planet]);
                     } else if ( lat ) {
-                        return (min ? SwephData.minTopoLatAccel[planet] : SwephData.maxTopoLatAccel[planet]);
+                        return (min ? TCData.minTopoLatAccel[planet] : TCData.maxTopoLatAccel[planet]);
                     } else if ( dist ) {
-                        return (min ? SwephData.minTopoDistAccel[planet] : SwephData.maxTopoDistAccel[planet]);
+                        return (min ? TCData.minTopoDistAccel[planet] : TCData.maxTopoDistAccel[planet]);
                     } else if ( lon ) {
-                        return (min ? SwephData.minTopoLonAccel[planet] : SwephData.maxTopoLonAccel[planet]);
+                        return (min ? TCData.minTopoLonAccel[planet] : TCData.maxTopoLonAccel[planet]);
                     }
                 } else {
                     if ( rect ) {
-                        return (min ? SwephData.minTopoRectSpeed[planet] : SwephData.maxTopoRectSpeed[planet]);
+                        return (min ? TCData.minTopoRectSpeed[planet] : TCData.maxTopoRectSpeed[planet]);
                     } else if ( decl ) {
-                        return (min ? SwephData.minTopoDeclSpeed[planet] : SwephData.maxTopoDeclSpeed[planet]);
+                        return (min ? TCData.minTopoDeclSpeed[planet] : TCData.maxTopoDeclSpeed[planet]);
                     } else if ( lat ) {
-                        return (min ? SwephData.minTopoLatSpeed[planet] : SwephData.maxTopoLatSpeed[planet]);
+                        return (min ? TCData.minTopoLatSpeed[planet] : TCData.maxTopoLatSpeed[planet]);
                     } else if ( dist ) {
-                        return (min ? SwephData.minTopoDistSpeed[planet] : SwephData.maxTopoDistSpeed[planet]);
+                        return (min ? TCData.minTopoDistSpeed[planet] : TCData.maxTopoDistSpeed[planet]);
                     } else if ( lon ) {
-                        return (min ? SwephData.minTopoLonSpeed[planet] : SwephData.maxTopoLonSpeed[planet]);
+                        return (min ? TCData.minTopoLonSpeed[planet] : TCData.maxTopoLonSpeed[planet]);
                     }
                 }
             }
@@ -876,27 +876,27 @@ public class TCPlanetPlanet extends TransitCalculator {
             if ( helio ) {
                 if ( speed ) {
                     if ( rect ) {
-                        return (min ? SwephData.minHelioRectAccel[planet] : SwephData.maxHelioRectAccel[planet]);
+                        return (min ? TCData.minHelioRectAccel[planet] : TCData.maxHelioRectAccel[planet]);
                     } else if ( decl ) {
-                        return (min ? SwephData.minHelioDeclAccel[planet] : SwephData.maxHelioDeclAccel[planet]);
+                        return (min ? TCData.minHelioDeclAccel[planet] : TCData.maxHelioDeclAccel[planet]);
                     } else if ( lat ) {
-                        return (min ? SwephData.minHelioLatAccel[planet] : SwephData.maxHelioLatAccel[planet]);
+                        return (min ? TCData.minHelioLatAccel[planet] : TCData.maxHelioLatAccel[planet]);
                     } else if ( dist ) {
-                        return (min ? SwephData.minHelioDistAccel[planet] : SwephData.maxHelioDistAccel[planet]);
+                        return (min ? TCData.minHelioDistAccel[planet] : TCData.maxHelioDistAccel[planet]);
                     } else if ( lon ) {
-                        return (min ? SwephData.minHelioLonAccel[planet] : SwephData.maxHelioLonAccel[planet]);
+                        return (min ? TCData.minHelioLonAccel[planet] : TCData.maxHelioLonAccel[planet]);
                     }
                 } else {
                     if ( rect ) {
-                        return (min ? SwephData.minHelioRectSpeed[planet] : SwephData.maxHelioRectSpeed[planet]);
+                        return (min ? TCData.minHelioRectSpeed[planet] : TCData.maxHelioRectSpeed[planet]);
                     } else if ( decl ) {
-                        return (min ? SwephData.minHelioDeclSpeed[planet] : SwephData.maxHelioDeclSpeed[planet]);
+                        return (min ? TCData.minHelioDeclSpeed[planet] : TCData.maxHelioDeclSpeed[planet]);
                     } else if ( lat ) {
-                        return (min ? SwephData.minHelioLatSpeed[planet] : SwephData.maxHelioLatSpeed[planet]);
+                        return (min ? TCData.minHelioLatSpeed[planet] : TCData.maxHelioLatSpeed[planet]);
                     } else if ( dist ) {
-                        return (min ? SwephData.minHelioDistSpeed[planet] : SwephData.maxHelioDistSpeed[planet]);
+                        return (min ? TCData.minHelioDistSpeed[planet] : TCData.maxHelioDistSpeed[planet]);
                     } else if ( lon ) {
-                        return (min ? SwephData.minHelioLonSpeed[planet] : SwephData.maxHelioLonSpeed[planet]);
+                        return (min ? TCData.minHelioLonSpeed[planet] : TCData.maxHelioLonSpeed[planet]);
                     }
                 }
             }
@@ -904,27 +904,27 @@ public class TCPlanetPlanet extends TransitCalculator {
             // Geocentric:
             if ( speed ) {
                 if ( rect ) {
-                    return (min ? SwephData.minRectAccel[planet] : SwephData.maxRectAccel[planet]);
+                    return (min ? TCData.minRectAccel[planet] : TCData.maxRectAccel[planet]);
                 } else if ( decl ) {
-                    return (min ? SwephData.minDeclAccel[planet] : SwephData.maxDeclAccel[planet]);
+                    return (min ? TCData.minDeclAccel[planet] : TCData.maxDeclAccel[planet]);
                 } else if ( lat ) {
-                    return (min ? SwephData.minLatAccel[planet] : SwephData.maxLatAccel[planet]);
+                    return (min ? TCData.minLatAccel[planet] : TCData.maxLatAccel[planet]);
                 } else if ( dist ) {
-                    return (min ? SwephData.minDistAccel[planet] : SwephData.maxDistAccel[planet]);
+                    return (min ? TCData.minDistAccel[planet] : TCData.maxDistAccel[planet]);
                 } else if ( lon ) {
-                    return (min ? SwephData.minLonAccel[planet] : SwephData.maxLonAccel[planet]);
+                    return (min ? TCData.minLonAccel[planet] : TCData.maxLonAccel[planet]);
                 }
             } else {
                 if ( rect ) {
-                    return (min ? SwephData.minRectSpeed[planet] : SwephData.maxRectSpeed[planet]);
+                    return (min ? TCData.minRectSpeed[planet] : TCData.maxRectSpeed[planet]);
                 } else if ( decl ) {
-                    return (min ? SwephData.minDeclSpeed[planet] : SwephData.maxDeclSpeed[planet]);
+                    return (min ? TCData.minDeclSpeed[planet] : TCData.maxDeclSpeed[planet]);
                 } else if ( lat ) {
-                    return (min ? SwephData.minLatSpeed[planet] : SwephData.maxLatSpeed[planet]);
+                    return (min ? TCData.minLatSpeed[planet] : TCData.maxLatSpeed[planet]);
                 } else if ( dist ) {
-                    return (min ? SwephData.minDistSpeed[planet] : SwephData.maxDistSpeed[planet]);
+                    return (min ? TCData.minDistSpeed[planet] : TCData.maxDistSpeed[planet]);
                 } else if ( lon ) {
-                    return (min ? SwephData.minLonSpeed[planet] : SwephData.maxLonSpeed[planet]);
+                    return (min ? TCData.minLonSpeed[planet] : TCData.maxLonSpeed[planet]);
                 }
             }
             return 1. / 0.;

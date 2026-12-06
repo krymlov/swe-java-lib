@@ -9,7 +9,6 @@ package org.swisseph.app;
 
 import org.apache.commons.lang3.SerializationUtils;
 import org.swisseph.api.ISweJulianDate;
-import swisseph.SweDate;
 
 import java.util.Arrays;
 import java.util.Calendar;
@@ -53,7 +52,7 @@ public class SweJulianDate implements ISweJulianDate {
         this.date = null;
     }
 
-    public SweJulianDate(final SweDate sweDate) {
+    public SweJulianDate(final org.swisseph.api.ISweDate sweDate) {
         this(sweDate.getJulDay(), sweDate.getYear(), sweDate.getMonth(), sweDate.getDay(), sweDate.getHour());
     }
 

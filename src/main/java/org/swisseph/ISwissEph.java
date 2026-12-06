@@ -7,7 +7,9 @@ package org.swisseph;
 
 
 import org.swisseph.api.ISweJulianDate;
+import org.swisseph.api.ISweDate;
 import org.swisseph.app.SweJulianDate;
+import org.swisseph.app.SweNativeDate;
 import org.swisseph.app.SweRuntimeException;
 import swisseph.DblObj;
 import swisseph.SweConst;
@@ -78,6 +80,63 @@ public interface ISwissEph extends Closeable {
 
     default ISweJulianDate getJulianDate(final Calendar calendar) {
         return initJulianDate(new SweJulianDate(calendar));
+    }
+
+    /** The current date and time (GMT) as an {@link ISweDate} calculating with this engine. */
+    default ISweDate getSweDate() {
+        return new SweNativeDate(this);
+    }
+
+    /** The julian day as an {@link ISweDate} calculating with this engine (Julian calendar before 1582-10-15). */
+    default ISweDate getSweDate(final double julDay) {
+        return new SweNativeDate(this, julDay);
+    }
+
+    /** The julian day as an {@link ISweDate} in the calendar calType (ISweDate.SE_GREG_CAL / SE_JUL_CAL). */
+    default ISweDate getSweDate(final double julDay, final boolean calType) {
+        return new SweNativeDate(this, julDay, calType);
+    }
+
+    /** The date as an {@link ISweDate} calculating with this engine (Julian calendar before 1582-10-15). */
+    default ISweDate getSweDate(final int year, final int month, final int day, final double hour) {
+        return new SweNativeDate(this, year, month, day, hour);
+    }
+
+    /** The date in the calendar calType as an {@link ISweDate} calculating with this engine. */
+    default ISweDate getSweDate(final int year, final int month, final int day, final double hour,
+                                final boolean calType) {
+        return new SweNativeDate(this, year, month, day, hour, calType);
+    }
+
+    /**
+     * The english name of a house object of the transit calculators (SweConst.SE_HOUSE1..12,
+     * SE_ASC, SE_MC, SE_ARMC, SE_VERTEX, SE_EQUASC, SE_COASC1, SE_COASC2, SE_POLASC), "" for
+     * anything else. Moved here from swisseph.SwissEph, which still has it.
+     */
+    static String getHouseobjectname(final int obj) {
+        switch (obj) {
+            case SweConst.SE_HOUSE1: return "house 1";
+            case SweConst.SE_HOUSE2: return "house 2";
+            case SweConst.SE_HOUSE3: return "house 3";
+            case SweConst.SE_HOUSE4: return "house 4";
+            case SweConst.SE_HOUSE5: return "house 5";
+            case SweConst.SE_HOUSE6: return "house 6";
+            case SweConst.SE_HOUSE7: return "house 7";
+            case SweConst.SE_HOUSE8: return "house 8";
+            case SweConst.SE_HOUSE9: return "house 9";
+            case SweConst.SE_HOUSE10: return "house 10";
+            case SweConst.SE_HOUSE11: return "house 11";
+            case SweConst.SE_HOUSE12: return "house 12";
+            case SweConst.SE_ASC: return "ascendant";
+            case SweConst.SE_MC: return "medium coeli";
+            case SweConst.SE_ARMC: return "sidereal time";
+            case SweConst.SE_VERTEX: return "vertex";
+            case SweConst.SE_EQUASC: return "equatorial ascendant";
+            case SweConst.SE_COASC1: return "co-ascendant of W. Koch";
+            case SweConst.SE_COASC2: return "co-ascendant of M. Munkasey";
+            case SweConst.SE_POLASC: return "polar asc. of M. Munkasey";
+        }
+        return "";
     }
 
     /**

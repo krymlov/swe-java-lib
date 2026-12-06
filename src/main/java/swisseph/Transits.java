@@ -15,6 +15,8 @@ package swisseph;
 // DateFormat etc.
 
 import org.swisseph.ISwissEph;
+import org.swisseph.api.ISweDate;
+import org.swisseph.app.SweNativeDate;
 
 import java.text.NumberFormat;
 import java.text.SimpleDateFormat;
@@ -1184,10 +1186,10 @@ err.println(np);
                     SweConst.SEFLG_TRANSIT_SPEED);
 
 
-        ret = sw.swe_houses_ex(a.sde1.getJulDay() - SweDate.getDeltaT(a.sde1.getJulDay()), house_flags, a.house_lat, a.house_lon, a.hsys, cusps, ascmc);
+        ret = sw.swe_houses_ex(a.sde1.getJulDay() - ISweDate.getDeltaT(sw, a.sde1.getJulDay()), house_flags, a.house_lat, a.house_lon, a.hsys, cusps, ascmc);
 
         if (ret<0) {
-          throw new SwissephException(a.sde1.getJulDay() - SweDate.getDeltaT(a.sde1.getJulDay()), SwissephException.UNDEFINED_ERROR,
+          throw new SwissephException(a.sde1.getJulDay() - ISweDate.getDeltaT(sw, a.sde1.getJulDay()), SwissephException.UNDEFINED_ERROR,
                 "Calculation failed with return code "+ret+".");
         }
         double h = 0;
@@ -1227,10 +1229,10 @@ err.println(np);
                 SweConst.SEFLG_TRANSIT_SPEED);
 
 
-    int ret = sw.swe_houses_ex(a.sde1.getJulDay() - SweDate.getDeltaT(a.sde1.getJulDay()), house_flags, a.house_lat, a.house_lon, a.hsys, cusps, ascmc);
+    int ret = sw.swe_houses_ex(a.sde1.getJulDay() - ISweDate.getDeltaT(sw, a.sde1.getJulDay()), house_flags, a.house_lat, a.house_lon, a.hsys, cusps, ascmc);
 
     if (ret<0) {
-      throw new SwissephException(a.sde1.getJulDay() - SweDate.getDeltaT(a.sde1.getJulDay()), SwissephException.UNDEFINED_ERROR,
+      throw new SwissephException(a.sde1.getJulDay() - ISweDate.getDeltaT(sw, a.sde1.getJulDay()), SwissephException.UNDEFINED_ERROR,
             "Calculation failed with return code "+ret+".");
     }
     double h = 0;
@@ -1482,10 +1484,10 @@ err.println("Use option -locales to list all available Locales.");
   * Returns date + time in localized form from a JDET in a SweDate
   * object
   */
-  String jdToDate(SweDate sdET, boolean printUT, boolean printLocalTime, int decPlaces) {
+  String jdToDate(ISweDate sdET, boolean printUT, boolean printLocalTime, int decPlaces) {
     if (decPlaces > 18) { decPlaces = 18; }
 
-    SweDate sx = new SweDate(
+    ISweDate sx = new SweNativeDate(sw,
                         sdET.getJulDay()-
                         (printUT?sdET.getDeltaT():0)+
                         (printLocalTime?tzOffset:0)+
@@ -1594,9 +1596,9 @@ err.println("Use option -locales to list all available Locales.");
   String printJD(double jd, boolean printUT, boolean printLocalTime, int decPlaces) {
     if (decPlaces > 18) { decPlaces = 18; }
 
-    SweDate sx = new SweDate(
+    ISweDate sx = new SweNativeDate(sw,
                         jd-
-                        (printUT?SweDate.getDeltaT(jd):0)+
+                        (printUT?ISweDate.getDeltaT(sw, jd):0)+
                         (printLocalTime?tzOffset:0)+
                         0.5/SMath.pow(10,decPlaces));
     jd = sx.getJulDay();
@@ -1627,10 +1629,10 @@ err.println("Use option -locales to list all available Locales.");
 
 
   // Returns ET date from the (localized) String dt
-  SweDate makeDate(String dt, double hour, boolean ut, boolean localtime, String locString) {
+  ISweDate makeDate(String dt, double hour, boolean ut, boolean localtime, String locString) {
     if (dt==null) { return null; }
-    SweDate sd = new SweDate();
-    boolean gregflag = SweDate.SE_GREG_CAL;
+    ISweDate sd = new SweNativeDate(sw);
+    boolean gregflag = ISweDate.SE_GREG_CAL;
 
     if (dt.charAt(0) == 'j') {   /* parse a julian day number */
       double tjd = 0.;
@@ -1638,24 +1640,24 @@ err.println("Use option -locales to list all available Locales.");
       if (ut) {
         // The JD is meant to represent a UT date,
         // but this method is to return ET:
-        tjd += SweDate.getDeltaT(tjd);
+        tjd += ISweDate.getDeltaT(sw, tjd);
         // Substract timezone offset, if input was localtime:
         if (localtime) {
           tjd -= tzOffset;
         }
       }
       if (tjd < sd.getGregorianChange()) {
-        gregflag = SweDate.SE_JUL_CAL;
+        gregflag = ISweDate.SE_JUL_CAL;
       } else {
-        gregflag = SweDate.SE_GREG_CAL;
+        gregflag = ISweDate.SE_GREG_CAL;
       }
       if (dt.indexOf("jul") >= 0) {
-        gregflag = SweDate.SE_JUL_CAL;
+        gregflag = ISweDate.SE_JUL_CAL;
       } else if (dt.indexOf("greg") >= 0) {
-        gregflag = SweDate.SE_GREG_CAL;
+        gregflag = ISweDate.SE_GREG_CAL;
       }
       sd.setJulDay(tjd);
-      sd.setCalendarType(gregflag,SweDate.SE_KEEP_JD); // Keep JulDay number!
+      sd.setCalendarType(gregflag,ISweDate.SE_KEEP_JD); // Keep JulDay number!
     } else if (dt.equals("today")) {
       java.util.Calendar cal=java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("GMT"));
       dt=dif.format(cal.getTime());
@@ -1718,7 +1720,7 @@ err.println("Use option -locales to list all available Locales.");
         }
       }
 
-      sd.setDate(jyear,jmon,jday,hour,SweDate.SE_GREG_CAL);
+      sd.setDate(jyear,jmon,jday,hour,ISweDate.SE_GREG_CAL);
       if (ut) { // We need ET in this method...
         double jdx = sd.getJulDay() + sd.getDeltaT();
         // Substract timezone offset, if input was localtime:
@@ -1728,16 +1730,16 @@ err.println("Use option -locales to list all available Locales.");
         sd.setJulDay(jdx);
       }
       if (sd.getJulDay() < sd.getGregorianChange()) {
-        gregflag = SweDate.SE_JUL_CAL;
+        gregflag = ISweDate.SE_JUL_CAL;
       } else {
-        gregflag = SweDate.SE_GREG_CAL;
+        gregflag = ISweDate.SE_GREG_CAL;
       }
       if (dt.indexOf("jul") >= 0) {
-        gregflag = SweDate.SE_JUL_CAL;
+        gregflag = ISweDate.SE_JUL_CAL;
       } else if (dt.indexOf("greg") >= 0) {
-        gregflag = SweDate.SE_GREG_CAL;
+        gregflag = ISweDate.SE_GREG_CAL;
       }
-      sd.setCalendarType(gregflag,SweDate.SE_KEEP_DATE); // Keep Date!
+      sd.setCalendarType(gregflag,ISweDate.SE_KEEP_DATE); // Keep Date!
     }
     return sd;
   }
@@ -1753,20 +1755,22 @@ err.println("Use option -locales to list all available Locales.");
   int make_ephemeris_path(int iflag, String argv0) {
     String path="", s="";
     int sp;
-    String dirglue = SwissData.DIR_GLUE;
+    // as SwissData.DIR_GLUE / PATH_SEPARATOR, without loading SwissData (the Java engine)
+    String dirglue = (System.getProperty("file.separator") == null ? "/" : System.getProperty("file.separator"));
+    String pathsep = "\\".equals(dirglue) ? ";" : ";:";
     int pathlen=0;
     /* moshier needs no ephemeris path */
     if ((iflag & SweConst.SEFLG_MOSEPH)!=0)
       return SweConst.OK;
     /* current working directory */
-    path="."+SwissData.PATH_SEPARATOR;
+    path="."+pathsep;
     /* program directory */
     sp = argv0.lastIndexOf(dirglue);
     if (sp >= 0) {
       pathlen = sp;
       if (path.length() + pathlen < SwissData.AS_MAXCH-1) {
         s=argv0.substring(0,pathlen);
-        path+=s+SwissData.PATH_SEPARATOR;
+        path+=s+pathsep;
       }
     }
     if (path.length() + pathlen < SwissData.AS_MAXCH-1)
@@ -1955,14 +1959,14 @@ err.println("Use option -locales to list all available Locales.");
     String[] ar_houses = houses.split("[,/]");
     for (String ar_house : ar_houses) {
       int house = string_to_houseobject(ar_house);
-      s.append(pad).append(SwissEph.getHouseobjectname(house));
+      s.append(pad).append(ISwissEph.getHouseobjectname(house));
     }
     return s.substring(pad.length());
   }
 
   TransitArguments parseArgs(String[] argv)
       throws IllegalArgumentException {
-    TransitArguments a = new TransitArguments();
+    TransitArguments a = new TransitArguments(sw);
 
     String randomFactors = null;
 
@@ -2335,7 +2339,7 @@ err.println("Use option -locales to list all available Locales.");
       a.outputFormat += format.substring(1);
     }
 
-    // Initialize SweDate objects to the given times and dates:
+    // Initialize ISweDate objects to the given times and dates:
     a.sde1 = makeDate(a.begindate, a.beginhour, a.isUt, a.isLt, Dlocale);
     a.sde2 = makeDate(a.enddate, a.endhour, a.isUT, a.isLT, Dlocale);
 
@@ -2561,7 +2565,7 @@ err.println("Use option -locales to list all available Locales.");
     if (a.sde2 != null &&
         ((!a.back && a.sde1.getJulDay() > a.sde2.getJulDay()) ||
         (a.back && a.sde1.getJulDay() < a.sde2.getJulDay()))) {
-      SweDate tmpdate = a.sde1;
+      ISweDate tmpdate = a.sde1;
       a.sde1 = a.sde2;
       a.sde2 = tmpdate;
     }
@@ -3315,7 +3319,7 @@ err.println(pls1 + " / " + pls2);
     } else if (a.objects1 != null) {
         String[] houses = a.objects1.toLowerCase().split(",");
         for(int n = 0; n < houses.length; n++) {
-          len = Math.max(len, SwissEph.getHouseobjectname(string_to_houseobject(houses[n])).length());
+          len = Math.max(len, ISwissEph.getHouseobjectname(string_to_houseobject(houses[n])).length());
         }
         // SE_MC:     "medium coeli"
         // SE_ARMC:   "sidereal time"
@@ -3328,7 +3332,7 @@ err.println(pls1 + " / " + pls2);
     if (tr.pl1 >= 0) {
       plNames = sw.swe_get_planet_name(tr.pl1);
     } else if (tr.obj1 > -1000) {
-      plNames = SwissEph.getHouseobjectname(tr.obj1);
+      plNames = ISwissEph.getHouseobjectname(tr.obj1);
     }
     plNames = (plNames + "             ").substring(0,len);
 
@@ -3343,10 +3347,10 @@ err.println(pls1 + " / " + pls2);
       String[] houses = a.objects2.toLowerCase().split("/");
       int len2 = 0;
       for(int n = 0; n < houses.length; n++) {
-        len2 = Math.max(len2, SwissEph.getHouseobjectname(string_to_houseobject(houses[n])).length());
+        len2 = Math.max(len2, ISwissEph.getHouseobjectname(string_to_houseobject(houses[n])).length());
       }
       len += len2 + 3;
-      plNames += " - " + SwissEph.getHouseobjectname(tr.obj2);
+      plNames += " - " + ISwissEph.getHouseobjectname(tr.obj2);
     }
     return (plNames+"                      ").substring(0,len);
   }
@@ -3500,8 +3504,12 @@ static final class TransitOffsets {
     double tjde2 = 0.;
     int[][] plNumbers = null;
     int[][] objNumbers = null;
-    SweDate sde1 = new SweDate();
-    SweDate sde2 = new SweDate();
+    ISweDate sde1, sde2;
+
+    TransitArguments(final ISwissEph sw) {
+      sde1 = new SweNativeDate(sw);
+      sde2 = new SweNativeDate(sw);
+    }
     boolean rollover = false;
     double rolloverVal = 360.;
     final TransitValues v = new TransitValues();

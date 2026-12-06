@@ -233,12 +233,12 @@ public class TCHouses extends TransitCalculator {
     if (Double.isInfinite(max) || Double.isInfinite(min)) {
       throw new IllegalArgumentException(
           ((flags&SweConst.SEFLG_TOPOCTR)!=0?"Topo":((flags&SweConst.SEFLG_HELCTR)!=0?"Helio":"Geo")) +
-          "centric transit calculations of " + SwissEph.getHouseobjectname(houseObject) +
+          "centric transit calculations of " + ISwissEph.getHouseobjectname(houseObject) +
           " not possible: extreme speeds of the object not available.");
     }
     if (max == 0 && min == 0) {
       throw new IllegalArgumentException(
-          "Transit calculation of " + SwissEph.getHouseobjectname(houseObject) + " on latitude of " + geolat +
+          "Transit calculation of " + ISwissEph.getHouseobjectname(houseObject) + " on latitude of " + geolat +
           " with house system '" + hsys + "' not possible.");
     }
   }

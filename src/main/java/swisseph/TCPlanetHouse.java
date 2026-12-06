@@ -377,7 +377,7 @@ public class TCPlanetHouse extends TransitCalculator {
                 ((houseFlags & SweConst.SEFLG_TOPOCTR) != 0 ? "Topo" : ((houseFlags
                     & SweConst.SEFLG_HELCTR) != 0 ? "Helio" : "Geo"))
                     + "centric transit calculations with house object " + houseObject + " ("
-                    + SwissEph.getHouseobjectname(houseObject) + ") not possible: extreme "
+                    + ISwissEph.getHouseobjectname(houseObject) + ") not possible: extreme "
                     + ((houseFlags & SweConst.SEFLG_SPEED) != 0 ? "accelerations" : "speeds")
                     + " of the house system "
                     + ((houseFlags & SweConst.SEFLG_EQUATORIAL) != 0 ? "in equatorial system " : "")
@@ -589,7 +589,7 @@ public class TCPlanetHouse extends TransitCalculator {
             // two made 'jd > 2099' always true, so every position transit silently used
             // the coarsest band - 0.08" for the Sun..Jupiter and 1" for everything else,
             // instead of the 0.005" that applies from 1980 to 2099.
-            final int year = SweDate.swe_revjul(jd, SweDate.SE_GREG_CAL).year;
+            final int year = sw.swe_revjul(jd, SweConst.SE_GREG_CAL).year();
             if ( planet >= SweConst.SE_SUN && planet <= SweConst.SE_JUPITER ) {
                 if ( year < 1980 || year > 2099 ) {
                     degPrec = 0.08;
@@ -665,9 +665,9 @@ public class TCPlanetHouse extends TransitCalculator {
                     return 1. / 0.;
                 }
                 if ( rect ) {
-                    return (min ? SwephData.minTopoRectSpeed[planet] : SwephData.maxTopoRectSpeed[planet]);
+                    return (min ? TCData.minTopoRectSpeed[planet] : TCData.maxTopoRectSpeed[planet]);
                 } else if ( lon ) {
-                    return (min ? SwephData.minTopoLonSpeed[planet] : SwephData.maxTopoLonSpeed[planet]);
+                    return (min ? TCData.minTopoLonSpeed[planet] : TCData.maxTopoLonSpeed[planet]);
                 }
             }
 
@@ -675,17 +675,17 @@ public class TCPlanetHouse extends TransitCalculator {
             // we use other values than for geocentric calculations:
             if ( helio ) {
                 if ( rect ) {
-                    return (min ? SwephData.minHelioRectSpeed[planet] : SwephData.maxHelioRectSpeed[planet]);
+                    return (min ? TCData.minHelioRectSpeed[planet] : TCData.maxHelioRectSpeed[planet]);
                 } else if ( lon ) {
-                    return (min ? SwephData.minHelioLonSpeed[planet] : SwephData.maxHelioLonSpeed[planet]);
+                    return (min ? TCData.minHelioLonSpeed[planet] : TCData.maxHelioLonSpeed[planet]);
                 }
             }
 
             // Geocentric:
             if ( rect ) {
-                return (min ? SwephData.minRectSpeed[planet] : SwephData.maxRectSpeed[planet]);
+                return (min ? TCData.minRectSpeed[planet] : TCData.maxRectSpeed[planet]);
             } else if ( lon ) {
-                return (min ? SwephData.minLonSpeed[planet] : SwephData.maxLonSpeed[planet]);
+                return (min ? TCData.minLonSpeed[planet] : TCData.maxLonSpeed[planet]);
             }
             return 1. / 0.;
         } catch (Exception e) {

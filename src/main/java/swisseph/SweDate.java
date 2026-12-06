@@ -92,7 +92,7 @@ import static swisseph.SweConst.SE_TIDAL_DEFAULT;
 * @author Thomas Mack / mack@ifis.cs.tu-bs.de
 * @version 1.0.0c
 */
-public class SweDate implements Serializable {
+public class SweDate implements Serializable, org.swisseph.api.ISweDate {
   private static final long serialVersionUID = 2615570409330395346L;
 
   private static volatile transient SwissEph SW = null; // NO default
