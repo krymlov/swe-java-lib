@@ -16,6 +16,9 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <junit-jupiter.version>6.0.3</junit-jupiter.version>
         <maven.compiler.release>8</maven.compiler.release>
+        <!-- surefire runOrder=balanced keeps its statistics beside pom.xml (the location is fixed);
+             one fixed name, .surefire-stats, instead of a new .surefire-<sha1> per configuration -->
+        <surefire.runOrder.statisticsFile.checksum>stats</surefire.runOrder.statisticsFile.checksum>
     </properties>
 
     <dependencies>
@@ -91,6 +94,7 @@
                     <argLine>-Xmx1g -Djava.library.path="${basedir}/libs;${java.library.path}"</argLine>
                     <!-- ephemeris folder of the tests: $SWISSEPH_HOME/ephe (swisseph-2026) -->
                     <systemPropertyVariables>
+                        <buildDir>${project.build.directory}</buildDir>
                         <swe.ephe>${swe.ephe.dir}</swe.ephe>
                     </systemPropertyVariables>
                     <additionalClasspathElements>
@@ -100,4 +104,17 @@
             </plugin>
         </plugins>
     </build>
+    <profiles>
+        <profile>
+            <id>tmpdisk</id>
+            <activation>
+                <property>
+                    <name>env.TEMP</name>
+                </property>
+            </activation>
+            <build>
+                <directory>${env.TEMP}/libs/${project.artifactId}/target</directory>
+            </build>
+        </profile>
+    </profiles>
 </project>

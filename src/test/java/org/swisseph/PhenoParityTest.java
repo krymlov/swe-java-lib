@@ -155,10 +155,18 @@ public class PhenoParityTest extends AbstractTest {
         void run(ISwissEph cn, ISwissEph jv);
     }
 
+    /**
+     * In a fresh thread: Delta T reads swe_deltat.txt once per thread from the path of the first engine
+     * that computes it (init_dt() of the C, thread-local, never reset), so an engine on another ephe
+     * here would leave the test thread without the file for every class run after it in the same fork.
+     */
     private static void withEphe(String ephe, Engines engines) {
-        try (ISwissEph cn = new SwephNative(ephe); ISwissEph jv = new SwissEph(ephe)) {
-            engines.run(cn, jv);
-        }
+        AccuracySurvey.inFreshThread(() -> {
+            try (ISwissEph cn = new SwephNative(ephe); ISwissEph jv = new SwissEph(ephe)) {
+                engines.run(cn, jv);
+            }
+            return null;
+        });
     }
 
     private static double phaseAngle(ISwissEph cn, int ipl, double t) {

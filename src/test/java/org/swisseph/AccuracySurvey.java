@@ -142,7 +142,7 @@ final class AccuracySurvey {
     }
 
     void write() {
-        final File dir = new File("target", "accuracy");
+        final File dir = new File(System.getProperty("buildDir", "target"), "accuracy");
         //noinspection ResultOfMethodCallIgnored
         dir.mkdirs();
         try (PrintWriter w = new PrintWriter(new File(dir, name + ".tsv"), StandardCharsets.UTF_8.name())) {
