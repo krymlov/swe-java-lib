@@ -96,7 +96,7 @@ class SwephAstroModelsTest extends AIswTest {
         assertTrue(sdet.length() > 0, "the call should not throw and should leave usable state");
     }
 
-    /** swephexp.h 2.10.03: the slots and the model numbers */
+    /** swephexp.h 2.10.04: the slots and the model numbers (2.10.04 added Delta T model 6, the new default) */
     @Test
     void sweConstsModelIndicesMatchSwephexpH() {
         assertEquals(0, swisseph.SweConst.SE_MODEL_DELTAT);
@@ -110,6 +110,9 @@ class SwephAstroModelsTest extends AIswTest {
         assertEquals(8, swisseph.SweConst.NSE_MODELS);
         assertEquals(1, swisseph.SweConst.SEMOD_DELTAT_STEPHENSON_MORRISON_1984);
         assertEquals(5, swisseph.SweConst.SEMOD_DELTAT_STEPHENSON_ETC_2016);
+        assertEquals(6, swisseph.SweConst.SEMOD_DELTAT_STEPHENSON_ETC_2020);
+        assertEquals(6, swisseph.SweConst.SEMOD_NDELTAT);
+        assertEquals(swisseph.SweConst.SEMOD_DELTAT_STEPHENSON_ETC_2020, swisseph.SweConst.SEMOD_DELTAT_DEFAULT);
         assertEquals(9, swisseph.SweConst.SEMOD_PREC_VONDRAK_2011);
         assertEquals(11, swisseph.SweConst.SEMOD_PREC_NEWCOMB);
         assertEquals(4, swisseph.SweConst.SEMOD_NUT_IAU_2000B);

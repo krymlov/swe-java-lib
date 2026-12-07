@@ -18,8 +18,8 @@ Do not mix `sepl*` / `seas*` files of different Swiss Ephemeris releases in one 
 folder (or in one `swe_set_ephe_path()` / `SE_EPHE_PATH`). The files of 2.10.04 have a different
 layout (Jupiter and Saturn of order 40, 6000-day Saturn segments); with the stale-segment defect
 of the library after a file switch, a mixed set gives Jupiter and Saturn wrong by degrees
-(confirmed by Astrodienst, November 2026). Replace the whole set at once. The `ephe/` folder here
-holds the 2.10.03 files only.
+(confirmed by Astrodienst, November 2026). Replace the whole set at once. This repository ships no ephemeris files; the tests read the 2.10.04 set from
+`$SWISSEPH_HOME/ephe` (Maven property `swe.ephe.dir`).
 
 
 ## License
