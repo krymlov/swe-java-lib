@@ -1,0 +1,58 @@
+# Build and test of swe-java-lib (Swiss Ephemeris 2.10.04, Java port + JNI parity tests).
+# Windows: the JNI library of the tests is libs/swe-2.10.04.dll (x64) and the surefire argLine uses ';'.
+# The tests need swe-api (krymlov/swe-java-api, built here) and the ephemeris files of the
+# Swiss Ephemeris (aloistr/swisseph at SWE_REF, the commit the 2.10.04 port was checked against).
+name: build
+
+on:
+  push:
+    branches: [ master, 'release/**' ]
+    tags: [ 'v*' ]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  SWE_API_REF: main
+  SWE_REF: 255717a309b3f14d1c7610baa1810b1d74510437
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      SWISSEPH_HOME: ${{ github.workspace }}/swisseph
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: swe-java-lib
+      - uses: actions/checkout@v4
+        with:
+          repository: krymlov/swe-java-api
+          ref: ${{ env.SWE_API_REF }}
+          path: swe-java-api
+      - uses: actions/checkout@v4
+        with:
+          repository: aloistr/swisseph
+          ref: ${{ env.SWE_REF }}
+          path: swisseph
+          sparse-checkout: ephe
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: TEMP (profile tmpdisk puts target in $TEMP/libs/<artifactId>/target)
+        run: echo "TEMP=${{ runner.temp }}" >> $env:GITHUB_ENV
+      - name: swe-api
+        working-directory: swe-java-api
+        run: mvn -B -ntp install -DskipTests
+      - name: test
+        working-directory: swe-java-lib
+        run: mvn -B -ntp verify "-Dsurefire.forks=4"
+      - name: surefire reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports
+          path: ${{ runner.temp }}/libs/swe/target/surefire-reports/
+          if-no-files-found: ignore

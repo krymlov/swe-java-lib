@@ -10,6 +10,32 @@
     <artifactId>swe</artifactId>
     <version>2.10.04</version>
 
+    <description>Swiss Ephemeris for Java: the pure-Java port of the C library (Swiss Ephemeris 2.10.04)</description>
+    <url>https://github.com/krymlov/swe-java-lib</url>
+
+    <licenses>
+        <license>
+            <name>GNU Affero General Public License v3.0 or later</name>
+            <url>https://www.gnu.org/licenses/agpl-3.0.html</url>
+            <distribution>repo</distribution>
+            <comments>Swiss Ephemeris (c) Astrodienst AG is dual-licensed: AGPL or Swiss Ephemeris Professional License; this project uses the AGPL. See LICENSE and NOTICE.</comments>
+        </license>
+    </licenses>
+
+    <developers>
+        <developer>
+            <id>krymlov</id>
+            <name>Yura Krymlov</name>
+            <url>https://github.com/krymlov</url>
+        </developer>
+    </developers>
+
+    <scm>
+        <url>https://github.com/krymlov/swe-java-lib</url>
+        <connection>scm:git:https://github.com/krymlov/swe-java-lib.git</connection>
+        <developerConnection>scm:git:git@github.com:krymlov/swe-java-lib.git</developerConnection>
+    </scm>
+
     <properties>
         <surefire.forks>8</surefire.forks>
         <swe.ephe.dir>${env.SWISSEPH_HOME}/ephe</swe.ephe.dir>
@@ -78,6 +104,73 @@
     </dependencies>
 
     <build>
+        <!-- licences in the jar: META-INF/LICENSE (AGPL-3.0), META-INF/NOTICE and
+             META-INF/swisseph/LICENSE (Astrodienst notice, kept on all copies) -->
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <resource>
+                <directory>${project.basedir}</directory>
+                <targetPath>META-INF</targetPath>
+                <includes>
+                    <include>LICENSE</include>
+                    <include>NOTICE</include>
+                </includes>
+            </resource>
+            <resource>
+                <directory>src/main/java/swisseph</directory>
+                <targetPath>META-INF/swisseph</targetPath>
+                <includes>
+                    <include>LICENSE</include>
+                </includes>
+            </resource>
+        </resources>
+        <pluginManagement>
+            <!-- pinned: the versions of the local repository; Maven 3.10 defaults are newer -->
+            <plugins>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-clean-plugin</artifactId>
+                    <version>3.2.0</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-resources-plugin</artifactId>
+                    <version>3.4.0</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-compiler-plugin</artifactId>
+                    <version>3.15.0</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-surefire-plugin</artifactId>
+                    <version>3.5.6</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-jar-plugin</artifactId>
+                    <version>3.5.0</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-install-plugin</artifactId>
+                    <version>3.1.4</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-deploy-plugin</artifactId>
+                    <version>3.1.4</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-site-plugin</artifactId>
+                    <version>3.12.1</version>
+                </plugin>
+            </plugins>
+        </pluginManagement>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
@@ -114,6 +207,52 @@
             </activation>
             <build>
                 <directory>${env.TEMP}/libs/${project.artifactId}/target</directory>
+            </build>
+        </profile>
+        <profile>
+            <!-- mvn -Prelease deploy: sources, javadoc, signature (Maven Central) -->
+            <id>release</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-source-plugin</artifactId>
+                        <version>3.3.1</version>
+                        <executions>
+                            <execution>
+                                <id>attach-sources</id>
+                                <goals><goal>jar-no-fork</goal></goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-javadoc-plugin</artifactId>
+                        <version>3.11.2</version>
+                        <configuration>
+                            <doclint>none</doclint>
+                            <quiet>true</quiet>
+                        </configuration>
+                        <executions>
+                            <execution>
+                                <id>attach-javadocs</id>
+                                <goals><goal>jar</goal></goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-gpg-plugin</artifactId>
+                        <version>3.2.7</version>
+                        <executions>
+                            <execution>
+                                <id>sign-artifacts</id>
+                                <goals><goal>sign</goal></goals>
+                                <phase>verify</phase>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
             </build>
         </profile>
     </profiles>

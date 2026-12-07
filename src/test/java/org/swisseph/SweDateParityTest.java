@@ -277,6 +277,22 @@ public class SweDateParityTest extends AbstractTest {
         }
     }
 
+    /** the fraction of the second in nanoseconds (until 2026-12-07 it was taken as microseconds) */
+    @Test
+    void localDateTimeNanoseconds() {
+        final double hour = 7 + 5 / 60. + 9.25 / 3600.;
+        final java.time.LocalDateTime[] all = {
+                new SweDate(2026, 12, 7, hour).getLocalDateTime(),
+                SweDate.getLocalDateTime(new SweDate(2026, 12, 7, hour)),
+                new SweNativeDate(getSwephExp(), 2026, 12, 7, hour).getLocalDateTime()};
+        for (java.time.LocalDateTime t : all) {
+            assertEquals(7, t.getHour());
+            assertEquals(5, t.getMinute());
+            assertEquals(9, t.getSecond());
+            assertEquals(250_000_000, t.getNano(), 1_000, "nano " + t);
+        }
+    }
+
     @Test
     void enumEntityPrintsAsSweDate() {
         final Random rnd = new Random(20261206);

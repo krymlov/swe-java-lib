@@ -1,3 +1,9 @@
+/*
+   Part of swe-java-lib, the Java port of the Swiss Ephemeris: https://github.com/krymlov/swe-java-lib
+   Licensed under the GNU Affero General Public License v3 (see LICENSE and NOTICE).
+
+   Swiss Ephemeris: Copyright (C) 1997 - 2021 Astrodienst AG, Switzerland. All rights reserved.
+*/
 package swisseph;
 
 /**

@@ -4,7 +4,7 @@
 
    Copyright (C) 1997 - 2021 Astrodienst AG, Switzerland. All rights reserved.
    The tables are from Steve Moshier's planetary theory; see swemptab.h for the
-   full license text (GNU GPL v2 or later / Swiss Ephemeris Professional License).
+   full license text (GNU AGPL / Swiss Ephemeris Professional License).
 */
 package swisseph;
 

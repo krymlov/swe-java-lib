@@ -234,7 +234,7 @@ public interface ISweDate {
         final double hour = sd.getHour();
         final double minute = ((hour % 1) * 60);
         final double second = ((minute % 1) * 60);
-        final double nano = ((second % 1) * 1E6);
+        final double nano = ((second % 1) * 1E9);
         return LocalDateTime.of(sd.getYear(), sd.getMonth(), sd.getDay(),
                 (int) hour, (int) minute, (int) second, (int) nano);
     }
