@@ -18,24 +18,30 @@ import static swisseph.SweConst.*;
  */
 public interface ISweObjectsOptions extends Serializable, Cloneable {
     /**
-     * Sunrise/sunset definition: the centre of the solar disc geometrically on the horizon,
-     * refraction ignored.
+     * Sunrise/sunset definition: the upper limb of the solar disc apparently on the horizon,
+     * refraction included - the astronomical sunrise, {@code swe_rise_trans()} with no
+     * {@code SE_BIT_*} flags (swetest without options). Refraction uses the location's
+     * {@link ISweGeoLocation#pressure()} and {@link ISweGeoLocation#temperature()}.
      * <p>
-     * Deliberately <b>not</b> {@code SE_BIT_HINDU_RISING}, which is these same two bits plus
-     * {@code SE_BIT_GEOCTR_NO_ECL_LAT} - that third bit drops the observer's parallax and
-     * computes the rising as if seen from the centre of the Earth. It is a convention of Indian
-     * panchangas rather than a more accurate result, and it shifts sunrise by ~0.6 s (measured
-     * at 81&deg;08'E for 1970: 00:32:21.2 UT geocentric against 00:32:21.8 UT topocentric).
-     * Everything derived from sunrise inherits that shift magnified by its own speed - 0.6 s is
-     * three arcminutes of Vighati Lagna, which crosses a whole sign in two minutes.
+     * This is Jagannatha Hora's {@code SunriseDefinition=2} ("upper limb appears on the
+     * horizon, with refraction"), the value of the "Experimental" preset of the Ukrainian
+     * build 8.11 (2026-12-12), so every sunrise-derived point (Gulika, Maandi, the Kalavela
+     * upagrahas, the time lagnas) stays directly comparable with it. Changed 2026-12-13 on the
+     * author's decision; before that (since 2026-08-16) the default was the centre of the disc
+     * geometrically on the horizon, {@code SE_BIT_DISC_CENTER | SE_BIT_NO_REFRACTION}
+     * (JHora's {@code SunriseDefinition=0}) - pass it to
+     * {@code SweObjectsOptions.Builder.riseSetFlags(int)} to get it back.
      * <p>
-     * Jagannatha Hora offers four sunrise definitions and is set to this one, so matching it
-     * keeps every sunrise-derived point (Gulika, Maandi, the Kalavela upagrahas, the time
-     * lagnas) directly comparable. Changed 2026-08-16 on the author's decision; pass
-     * {@code riseSetFlags(SE_BIT_HINDU_RISING)} to a {@code SweObjectsOptions.Builder} to get
-     * the geocentric panchanga convention back.
+     * Deliberately <b>not</b> {@code SE_BIT_HINDU_RISING} ({@code SE_BIT_DISC_CENTER |
+     * SE_BIT_NO_REFRACTION | SE_BIT_GEOCTR_NO_ECL_LAT}): its third bit drops the observer's
+     * parallax and computes the rising as if seen from the centre of the Earth. It is a
+     * convention of Indian panchangas rather than a more accurate result, and it shifts sunrise
+     * by ~0.6 s (measured at 81&deg;08'E for 1970: 00:32:21.2 UT geocentric against
+     * 00:32:21.8 UT topocentric). Everything derived from sunrise inherits that shift magnified
+     * by its own speed - 0.6 s is three arcminutes of Vighati Lagna, which crosses a whole sign
+     * in two minutes.
      */
-    int DEFAULT_SS_RISE_SET_FLAGS = SE_BIT_DISC_CENTER | SE_BIT_NO_REFRACTION;
+    int DEFAULT_SS_RISE_SET_FLAGS = 0;
 
     int DEFAULT_SS_MAIN_FLAGS =
             SEFLG_SIDEREAL |        // sidereal zodiac
@@ -94,8 +100,8 @@ public interface ISweObjectsOptions extends Serializable, Cloneable {
     }
 
     /**
-     * This is a flag to swe_rise_trans(), by default rise/set of disc
-     * center is set and refraction is not considered
+     * This is a flag to swe_rise_trans(), by default rise/set of the upper limb
+     * of the disc with refraction ({@link #DEFAULT_SS_RISE_SET_FLAGS})
      */
     default int riseSetFlags() {
         return DEFAULT_SS_RISE_SET_FLAGS;
