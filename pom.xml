@@ -236,7 +236,7 @@
                 </property>
             </activation>
             <build>
-                <directory>${env.TEMP}/libs/${project.artifactId}/target</directory>
+                <directory>${env.TEMP}/jars/${project.artifactId}/target</directory>
             </build>
         </profile>
     </profiles>
